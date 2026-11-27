@@ -32,4 +32,17 @@ export function liveTotals(campaigns: Campaign[]) {
 }
 
 export const inr = (n: number) =>
-  "₹" + Math.round(n).toLocaleString("en-IN");
+  (n < 0 ? "−₹" : "₹") + Math.abs(Math.round(n)).toLocaleString("en-IN");
+
+/** Indian short form: ₹2.74L, ₹1.2Cr. Falls back to full rupees under one lakh. */
+export function lakh(n: number) {
+  const a = Math.abs(n);
+  const sign = n < 0 ? "−" : "";
+  const trim = (x: number) => x.toFixed(2).replace(/\.?0+$/, "");
+  if (a >= 1e7) return `${sign}₹${trim(a / 1e7)}Cr`;
+  if (a >= 1e5) return `${sign}₹${trim(a / 1e5)}L`;
+  return inr(n);
+}
+
+/** Whole number with Indian digit grouping (2,74,000). */
+export const fmt = (n: number) => Math.round(n).toLocaleString("en-IN");

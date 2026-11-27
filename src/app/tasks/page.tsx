@@ -1,94 +1,274 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import type { Task } from "@/lib/types";
+import { Notice, PageHead } from "@/components/ui";
+import { IconArrowRight, IconPlus, IconTrash } from "@/components/icons";
 
-const COLS: { key: Task["status"]; label: string }[] = [
-  { key: "todo", label: "To do" },
-  { key: "doing", label: "In progress" },
-  { key: "done", label: "Done" },
+const COLS: { key: Task["status"]; label: string; empty: string }[] = [
+  { key: "todo", label: "To do", empty: "Nothing waiting." },
+  { key: "doing", label: "In progress", empty: "Nothing in flight." },
+  { key: "done", label: "Done", empty: "Nothing finished yet." },
 ];
-const prioColor: Record<string, string> = { high: "bad", med: "warn", low: "muted" };
+
+const NEXT: Record<Task["status"], { to: Task["status"]; label: string }> = {
+  todo: { to: "doing", label: "Start" },
+  doing: { to: "done", label: "Mark done" },
+  done: { to: "todo", label: "Reopen" },
+};
+
+const PRIORITY: Record<Task["priority"], { bars: number; label: string }> = {
+  high: { bars: 3, label: "High" },
+  med: { bars: 2, label: "Medium" },
+  low: { bars: 1, label: "Low" },
+};
+
+function PriorityBars({ level }: { level: Task["priority"] }) {
+  const { bars } = PRIORITY[level];
+  return (
+    <svg width="14" height="12" viewBox="0 0 14 12" aria-hidden="true" className="flex-none">
+      {[0, 1, 2].map((i) => (
+        <rect
+          key={i}
+          x={i * 5}
+          y={8 - i * 4}
+          width="3.4"
+          height={4 + i * 4}
+          rx="1"
+          fill={i < bars ? "rgb(var(--ink))" : "rgb(var(--line))"}
+        />
+      ))}
+    </svg>
+  );
+}
+
+const todayISO = () => {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+};
+const dueLabel = (iso: string) =>
+  new Date(iso + "T00:00:00").toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
+
+async function api(method: string, body?: unknown, query = "") {
+  const r = await fetch(`/api/tasks${query}`, {
+    method,
+    headers: body ? { "content-type": "application/json" } : undefined,
+    body: body ? JSON.stringify(body) : undefined,
+    cache: "no-store",
+  });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error ?? `Request failed (${r.status})`);
+  return j;
+}
 
 export default function TasksPage() {
   const [tasks, setTasks] = useState<Task[] | null>(null);
+  const [loadErr, setLoadErr] = useState("");
+  const [actionErr, setActionErr] = useState("");
   const [adding, setAdding] = useState(false);
-  const [err, setErr] = useState("");
+  const [confirmId, setConfirmId] = useState<string | null>(null);
+  const today = todayISO();
 
-  async function refresh() {
-    const r = await fetch("/api/tasks");
-    if (!r.ok) { setErr((await r.json()).error ?? "Load failed"); return; }
-    setTasks(await r.json());
+  async function load() {
+    try {
+      setTasks((await api("GET")) as Task[]);
+      setLoadErr("");
+    } catch (e) {
+      setLoadErr((e as Error).message);
+    }
   }
-  useEffect(() => { refresh(); }, []);
+  useEffect(() => {
+    load();
+  }, []);
 
-  async function patch(id: string, fields: Partial<Task>) {
-    setTasks((ts) => ts!.map((t) => (t.id === id ? { ...t, ...fields } : t)));
-    await fetch("/api/tasks", { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ id, fields }) });
+  async function move(t: Task, status: Task["status"]) {
+    setTasks((ts) => ts && ts.map((x) => (x.id === t.id ? { ...x, status } : x)));
+    try {
+      await api("PATCH", { id: t.id, fields: { status } });
+      setActionErr("");
+    } catch (e) {
+      setActionErr(`Couldn't move "${t.title}": ${(e as Error).message}`);
+      load();
+    }
   }
-  async function remove(id: string) {
-    setTasks((ts) => ts!.filter((t) => t.id !== id));
-    await fetch(`/api/tasks?id=${id}`, { method: "DELETE" });
+
+  async function remove(t: Task) {
+    setConfirmId(null);
+    setTasks((ts) => ts && ts.filter((x) => x.id !== t.id));
+    try {
+      await api("DELETE", undefined, `?id=${encodeURIComponent(t.id)}`);
+      setActionErr("");
+    } catch (e) {
+      setActionErr(`Couldn't delete "${t.title}": ${(e as Error).message}`);
+      load();
+    }
   }
-  async function add(form: FormData) {
-    const body = { title: form.get("title"), owner: form.get("owner"), due_date: form.get("due_date"), priority: form.get("priority") };
-    const r = await fetch("/api/tasks", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
-    if (r.ok) { setAdding(false); refresh(); }
+
+  async function add(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const f = new FormData(e.currentTarget);
+    try {
+      await api("POST", {
+        title: String(f.get("title") ?? "").trim(),
+        owner: String(f.get("owner") ?? "").trim() || "Unassigned",
+        due_date: f.get("due_date") || null,
+        priority: f.get("priority"),
+      });
+      setAdding(false);
+      setActionErr("");
+      load();
+    } catch (err) {
+      setActionErr(`Couldn't add the task: ${(err as Error).message}`);
+    }
   }
+
+  const open = tasks?.filter((t) => t.status !== "done") ?? [];
+  const overdue = open.filter((t) => t.due_date && t.due_date < today).length;
 
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-center gap-2">
-        <div>
-          <h1 className="font-display text-lg font-semibold">Execution board</h1>
-          <p className="text-sm text-muted">Tasks, owners &amp; deadlines. The AI Analyst can add here with your confirmation.</p>
-        </div>
-        <div className="flex-1" />
-        <button onClick={() => setAdding((v) => !v)} className="rounded-lg bg-brand px-3.5 py-2 text-sm font-semibold text-white">+ Task</button>
-      </div>
+    <div>
+      <PageHead
+        eyebrow="Execution"
+        title="Task board"
+        actions={
+          <button type="button" onClick={() => setAdding((v) => !v)} className="btn btn-primary" aria-expanded={adding}>
+            <IconPlus size={17} />
+            New task
+          </button>
+        }
+      >
+        Owners and deadlines for the growth plan. Tasks the analyst suggests land here once you approve them.
+      </PageHead>
+
+      {tasks && (
+        <p className="-mt-3 mb-6 text-[14px] text-muted">
+          <span className="font-semibold text-ink">{open.length}</span> open
+          {overdue > 0 && (
+            <>
+              {" "}· <span className="font-semibold text-bad">{overdue} overdue</span>
+            </>
+          )}
+        </p>
+      )}
 
       {adding && (
-        <form action={add} className="card grid grid-cols-2 gap-3 p-4 sm:grid-cols-4">
-          <input name="title" placeholder="Task" required className="col-span-2 rounded-lg border border-line bg-surface px-2.5 py-1.5 text-sm sm:col-span-4" />
-          <input name="owner" placeholder="Owner" defaultValue="Unassigned" className="rounded-lg border border-line bg-surface px-2.5 py-1.5 text-sm" />
-          <input name="due_date" type="date" className="rounded-lg border border-line bg-surface px-2.5 py-1.5 text-sm" />
-          <select name="priority" defaultValue="med" className="rounded-lg border border-line bg-surface px-2.5 py-1.5 text-sm">
-            <option>high</option><option>med</option><option>low</option>
-          </select>
-          <button className="rounded-lg bg-brand px-3 py-1.5 text-sm font-semibold text-white">Add</button>
+        <form onSubmit={add} className="panel mb-6 grid gap-4 p-5 sm:grid-cols-2 lg:grid-cols-[2.4fr_1.2fr_1fr_1fr_auto] lg:items-end">
+          <div className="sm:col-span-2 lg:col-span-1">
+            <label htmlFor="new-title" className="label">
+              Task
+            </label>
+            <input id="new-title" name="title" required placeholder="e.g. Brief ambassadors on referral codes" className="field" />
+          </div>
+          <div>
+            <label htmlFor="new-owner" className="label">
+              Owner
+            </label>
+            <input id="new-owner" name="owner" placeholder="Unassigned" className="field" />
+          </div>
+          <div>
+            <label htmlFor="new-due" className="label">
+              Due
+            </label>
+            <input id="new-due" name="due_date" type="date" className="field" />
+          </div>
+          <div>
+            <label htmlFor="new-priority" className="label">
+              Priority
+            </label>
+            <select id="new-priority" name="priority" defaultValue="med" className="field">
+              <option value="high">High</option>
+              <option value="med">Medium</option>
+              <option value="low">Low</option>
+            </select>
+          </div>
+          <div className="flex gap-2">
+            <button type="submit" className="btn btn-primary">
+              Add task
+            </button>
+            <button type="button" onClick={() => setAdding(false)} className="btn btn-quiet">
+              Cancel
+            </button>
+          </div>
         </form>
       )}
 
-      {err && <div className="card p-4 text-sm text-bad">{err}</div>}
-      {!tasks && !err && <div className="card p-6 text-sm text-muted">Loading…</div>}
+      {actionErr && (
+        <div className="mb-6">
+          <Notice title="That change didn't go through">{actionErr}</Notice>
+        </div>
+      )}
+      {loadErr && (
+        <Notice title="Couldn't load tasks">
+          {loadErr}. Check the Supabase environment variables and that seed.sql has run.
+        </Notice>
+      )}
+      {!tasks && !loadErr && <div className="panel p-6 text-[14px] text-muted">Loading tasks…</div>}
 
       {tasks && (
-        <div className="grid gap-3 md:grid-cols-3">
+        <div className="grid gap-6 md:grid-cols-3 md:gap-4">
           {COLS.map((col) => {
             const items = tasks.filter((t) => t.status === col.key);
             return (
-              <div key={col.key} className="rounded-xl bg-subtle p-2.5">
-                <h3 className="mb-2 flex justify-between px-1 text-[11px] font-semibold uppercase tracking-wide text-muted">
-                  <span>{col.label}</span><span>{items.length}</span>
-                </h3>
-                {items.length === 0 && <div className="px-1 py-2 text-xs text-muted">—</div>}
-                {items.map((t) => (
-                  <div key={t.id} className="card mb-2 p-3">
-                    <div className="text-[13px] font-semibold">{t.title}</div>
-                    <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[11px] text-muted">
-                      <span className="inline-block h-1.5 w-1.5 rounded-full" style={{ background: `rgb(var(--${prioColor[t.priority]}))` }} />
-                      {t.priority} · {t.owner} · due {t.due_date ?? "—"}
-                      {t.source === "analyst" && <span className="chip" style={{ background: "rgb(var(--brand) / 0.15)", color: "rgb(var(--brand))" }}>AI</span>}
-                    </div>
-                    <div className="mt-2 flex items-center justify-between gap-2">
-                      <select value={t.status} onChange={(e) => patch(t.id, { status: e.target.value as Task["status"] })}
-                        className="rounded border border-line bg-surface px-1.5 py-1 text-xs">
-                        {COLS.map((c) => <option key={c.key} value={c.key}>{c.key}</option>)}
-                      </select>
-                      <button onClick={() => remove(t.id)} className="text-xs text-muted hover:text-bad">delete</button>
-                    </div>
-                  </div>
-                ))}
-              </div>
+              <section key={col.key} aria-labelledby={`col-${col.key}`} className="min-w-0">
+                <h2 id={`col-${col.key}`} className="mb-3 flex items-baseline justify-between border-b border-line pb-2">
+                  <span className="h-display text-[22px]">{col.label}</span>
+                  <span className="num font-mono text-[12px] text-muted">{items.length}</span>
+                </h2>
+                {items.length === 0 && <p className="py-3 text-[13px] text-muted">{col.empty}</p>}
+                <ul className="space-y-3">
+                  {items.map((t) => {
+                    const late = t.status !== "done" && !!t.due_date && t.due_date < today;
+                    const next = NEXT[t.status];
+                    return (
+                      <li key={t.id} className="panel p-4">
+                        <div className={`text-[14.5px] font-semibold leading-snug ${t.status === "done" ? "text-muted line-through decoration-line" : ""}`}>
+                          {t.title}
+                        </div>
+                        <div className="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[12.5px] text-muted">
+                          <span className="inline-flex items-center gap-1.5 text-ink">
+                            <PriorityBars level={t.priority} />
+                            {PRIORITY[t.priority].label}
+                          </span>
+                          <span>{t.owner}</span>
+                          {t.due_date && (
+                            <span className={`font-mono text-[11.5px] ${late ? "font-semibold text-bad" : ""}`}>
+                              {late ? "Overdue · " : "Due "}
+                              {dueLabel(t.due_date)}
+                            </span>
+                          )}
+                          {t.source === "analyst" && (
+                            <span className="rounded-full bg-accent/10 px-2 py-[2px] text-[11px] font-semibold text-accent">From analyst</span>
+                          )}
+                        </div>
+                        <div className="mt-3.5 flex items-center justify-between gap-2 border-t border-line pt-3">
+                          <button type="button" onClick={() => move(t, next.to)} className="btn btn-quiet btn-sm">
+                            {next.label}
+                            {t.status !== "done" && <IconArrowRight size={15} />}
+                          </button>
+                          {confirmId === t.id ? (
+                            <span className="inline-flex items-center gap-1.5">
+                              <button type="button" onClick={() => remove(t)} className="btn btn-danger btn-sm">
+                                Delete
+                              </button>
+                              <button type="button" onClick={() => setConfirmId(null)} className="btn btn-quiet btn-sm">
+                                Keep
+                              </button>
+                            </span>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={() => setConfirmId(t.id)}
+                              aria-label={`Delete ${t.title}`}
+                              className="grid h-8 w-8 place-items-center rounded-md text-muted transition-colors hover:bg-sunken hover:text-bad"
+                            >
+                              <IconTrash size={16} />
+                            </button>
+                          )}
+                        </div>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </section>
             );
           })}
         </div>
