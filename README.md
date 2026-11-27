@@ -44,8 +44,8 @@ Next.js 15 (App Router, TS, Tailwind)
 
 - **Next.js 15** (App Router, React 19, TypeScript, Tailwind CSS) — app + API routes.
 - **Supabase** (Postgres + **pgvector**) — persistent records and the vector store.
-- **Google Gemini** — `gemini-2.0-flash` (chat/agent) and `text-embedding-004` (768-dim embeddings). Supports **multiple API keys with automatic failover**: set `GOOGLE_API_KEYS` to a comma-separated list; on a 429/quota error the app rotates to the next key and sticks to the one that works (`src/lib/gemini.ts`).
-- **LangChain** (`@langchain/google-genai`, `@langchain/core`) — chat model, tool definitions, tool-calling loop.
+- **Google Gemini** — `gemini-2.5-flash` (chat/agent) and `gemini-embedding-001` (embeddings, requested at **768 dims** via `outputDimensionality` to match the pgvector column). Supports **multiple API keys with automatic failover**: set `GOOGLE_API_KEYS` to a comma-separated list; on a 429/quota error the app rotates to the next key and sticks to the one that works (`src/lib/gemini.ts`).
+- **LangChain** (`@langchain/google-genai`, `@langchain/core`) — chat model, tool definitions, tool-calling loop. (Embeddings call Google's REST `batchEmbedContents` directly so the output dimension can be pinned to 768 — see `src/lib/embeddings.ts`.)
 - **Tavily** — web-search tool.
 - **Vercel** — deploy target (you host it).
 
@@ -102,7 +102,7 @@ The analyst is tested on unfamiliar questions, changed data, and when to refuse.
 - The analyst caps tool loops at 6 steps and history at the last 8 turns.
 - Web search quality depends on Tavily; without `TAVILY_API_KEY` the tool returns a "not configured" note and the analyst falls back to SQL + RAG.
 - Daily spend can be negative (credits/refunds in the source data) — kept as-is for fidelity; totals use net spend.
-- Embeddings are Gemini `text-embedding-004` (768-dim). The plan originally named `all-MiniLM-L6-v2`; swapped to Gemini for simpler Vercel cold starts (documented trade-off). To switch back, change the embedder and the `vector(768)` column dimension.
+- Embeddings are Gemini `gemini-embedding-001`, reduced to **768 dims** (`GEMINI_EMBED_DIM`) to fit the `vector(768)` column and stay under pgvector's 2000-dim index limit. The plan originally named `all-MiniLM-L6-v2`; swapped to Gemini for simpler Vercel cold starts (documented trade-off). To change the dimension, update `GEMINI_EMBED_DIM`, the `vector(...)` column in `supabase/schema.sql`, and re-run `npm run ingest`.
 
 ## 9. Project layout
 ```

@@ -154,7 +154,7 @@ export async function runAnalyst(history: ChatTurn[], question: string): Promise
 
   const toolMap = Object.fromEntries(tools.map((t) => [t.name, t]));
 
-  const chatModel = process.env.GEMINI_CHAT_MODEL || "gemini-2.0-flash";
+  const chatModel = process.env.GEMINI_CHAT_MODEL || "gemini-2.5-flash";
   const buildLlm = (apiKey: string) =>
     new ChatGoogleGenerativeAI({ apiKey, model: chatModel, temperature: 0.2, maxRetries: 1 }).bindTools(tools);
 

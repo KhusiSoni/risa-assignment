@@ -7,8 +7,8 @@ import { config as loadEnv } from "dotenv";
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { createClient } from "@supabase/supabase-js";
-import { GoogleGenerativeAIEmbeddings } from "@langchain/google-genai";
-import { geminiKeys, withGeminiFailover } from "../src/lib/gemini";
+import { geminiKeys } from "../src/lib/gemini";
+import { embedDocuments } from "../src/lib/embeddings";
 
 loadEnv({ path: ".env.local" }); // prefer .env.local if present
 
@@ -20,9 +20,7 @@ if (!url || !key || geminiKeys().length === 0) {
 }
 
 const sb = createClient(url, key, { auth: { persistSession: false } });
-const embedModel = process.env.GEMINI_EMBED_MODEL || "text-embedding-004";
-const embed = (chunks: string[]) =>
-  withGeminiFailover((apiKey) => new GoogleGenerativeAIEmbeddings({ apiKey, model: embedModel }).embedDocuments(chunks));
+const embed = (chunks: string[]) => embedDocuments(chunks);
 
 /** Split markdown into ~900-char chunks on blank lines, keeping headings with their text. */
 function chunk(text: string, max = 900): string[] {
