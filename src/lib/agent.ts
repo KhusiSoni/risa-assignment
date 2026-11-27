@@ -4,6 +4,7 @@ import { SystemMessage, HumanMessage, AIMessage, ToolMessage, type BaseMessage }
 import { z } from "zod";
 import { supabaseAdmin } from "./supabase";
 import { retrieveKnowledge } from "./rag";
+import { withGeminiFailover } from "./gemini";
 import type { Proposal } from "./types";
 
 // `tool()` + zod overloads conflict when LangChain bundles its own zod copy.
@@ -153,12 +154,9 @@ export async function runAnalyst(history: ChatTurn[], question: string): Promise
 
   const toolMap = Object.fromEntries(tools.map((t) => [t.name, t]));
 
-  const llm = new ChatGoogleGenerativeAI({
-    apiKey: process.env.GOOGLE_API_KEY,
-    model: process.env.GEMINI_CHAT_MODEL || "gemini-2.0-flash",
-    temperature: 0.2,
-    maxRetries: 2,
-  }).bindTools(tools);
+  const chatModel = process.env.GEMINI_CHAT_MODEL || "gemini-2.0-flash";
+  const buildLlm = (apiKey: string) =>
+    new ChatGoogleGenerativeAI({ apiKey, model: chatModel, temperature: 0.2, maxRetries: 1 }).bindTools(tools);
 
   const messages: BaseMessage[] = [
     new SystemMessage(SYSTEM),
@@ -168,7 +166,7 @@ export async function runAnalyst(history: ChatTurn[], question: string): Promise
 
   let reply = "";
   for (let step = 0; step < 6; step++) {
-    const ai = (await llm.invoke(messages)) as AIMessage;
+    const ai = (await withGeminiFailover((apiKey) => buildLlm(apiKey).invoke(messages))) as AIMessage;
     messages.push(ai);
     const calls = ai.tool_calls ?? [];
     if (!calls.length) {

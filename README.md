@@ -44,7 +44,7 @@ Next.js 15 (App Router, TS, Tailwind)
 
 - **Next.js 15** (App Router, React 19, TypeScript, Tailwind CSS) — app + API routes.
 - **Supabase** (Postgres + **pgvector**) — persistent records and the vector store.
-- **Google Gemini** — `gemini-2.0-flash` (chat/agent) and `text-embedding-004` (768-dim embeddings).
+- **Google Gemini** — `gemini-2.0-flash` (chat/agent) and `text-embedding-004` (768-dim embeddings). Supports **multiple API keys with automatic failover**: set `GOOGLE_API_KEYS` to a comma-separated list; on a 429/quota error the app rotates to the next key and sticks to the one that works (`src/lib/gemini.ts`).
 - **LangChain** (`@langchain/google-genai`, `@langchain/core`) — chat model, tool definitions, tool-calling loop.
 - **Tavily** — web-search tool.
 - **Vercel** — deploy target (you host it).
