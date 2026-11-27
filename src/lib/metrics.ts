@@ -1,0 +1,35 @@
+import type { Campaign } from "./types";
+
+/** Cost per actual attendee. */
+export const cac = (c: Pick<Campaign, "spend_inr" | "attendees">) =>
+  c.attendees > 0 ? c.spend_inr / c.attendees : 0;
+
+export const regToAttend = (c: Pick<Campaign, "registrations" | "attendees">) =>
+  c.registrations > 0 ? c.attendees / c.registrations : 0;
+
+/** Health band vs the ₹105 base-case blended target. */
+export function cacHealth(value: number): "good" | "warn" | "bad" {
+  if (value < 120) return "good";
+  if (value <= 250) return "warn";
+  return "bad";
+}
+
+/** Live totals from the (editable) campaign set — the dashboard's single source of truth. */
+export function liveTotals(campaigns: Campaign[]) {
+  const active = campaigns.filter((c) => c.status !== "planned");
+  const spend = active.reduce((s, c) => s + (c.spend_inr || 0), 0);
+  const attendees = active.reduce((s, c) => s + (c.attendees || 0), 0);
+  const registrations = active.reduce((s, c) => s + (c.registrations || 0), 0);
+  const budget = campaigns.reduce((s, c) => s + (c.budget_inr || 0), 0);
+  return {
+    spend,
+    attendees,
+    registrations,
+    budget,
+    blendedCac: attendees ? spend / attendees : 0,
+    regToAttend: registrations ? attendees / registrations : 0,
+  };
+}
+
+export const inr = (n: number) =>
+  "₹" + Math.round(n).toLocaleString("en-IN");

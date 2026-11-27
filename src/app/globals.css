@@ -1,0 +1,61 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --ink: 19 24 33;
+  --surface: 255 255 255;
+  --subtle: 240 243 246;
+  --line: 226 231 236;
+  --muted: 90 102 118;
+  --brand: 14 124 102;
+  --good: 47 158 68;
+  --warn: 232 135 12;
+  --bad: 217 58 58;
+  --bg: 245 247 249;
+  color-scheme: light;
+}
+
+:root.dark {
+  --ink: 231 237 243;
+  --surface: 22 29 38;
+  --subtle: 28 37 48;
+  --line: 40 50 62;
+  --muted: 140 153 168;
+  --brand: 45 212 191;
+  --good: 81 207 102;
+  --warn: 255 169 77;
+  --bad: 255 107 107;
+  --bg: 14 19 25;
+  color-scheme: dark;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not(.light) {
+    --ink: 231 237 243;
+    --surface: 22 29 38;
+    --subtle: 28 37 48;
+    --line: 40 50 62;
+    --muted: 140 153 168;
+    --brand: 45 212 191;
+    --good: 81 207 102;
+    --warn: 255 169 77;
+    --bad: 255 107 107;
+    --bg: 14 19 25;
+    color-scheme: dark;
+  }
+}
+
+body {
+  background: rgb(var(--bg));
+  color: rgb(var(--ink));
+}
+
+.tnum { font-variant-numeric: tabular-nums; }
+.card { background: rgb(var(--surface)); border: 1px solid rgb(var(--line)); border-radius: 14px; }
+.chip { font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 999px; display: inline-block; }
+
+/* thin scrollbars for data tables */
+.scroll-x { overflow-x: auto; }
+.scroll-x::-webkit-scrollbar { height: 8px; }
+.scroll-x::-webkit-scrollbar-thumb { background: rgb(var(--line)); border-radius: 999px; }
