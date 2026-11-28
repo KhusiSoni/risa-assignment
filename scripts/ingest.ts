@@ -40,26 +40,29 @@ async function main() {
   const files = readdirSync(dir).filter((f) => f.endsWith(".md"));
   console.log(`Found ${files.length} knowledge files.`);
 
-  // clear existing docs so re-ingest is idempotent
-  await sb.from("documents").delete().neq("id", -1);
-
-  let total = 0;
+  // Embed everything first, so a failure (e.g. quota) leaves the existing docs untouched.
+  const rows: { content: string; metadata: Record<string, unknown>; embedding: string }[] = [];
   for (const file of files) {
     const raw = readFileSync(join(dir, file), "utf8");
     const title = raw.match(/^#\s+(.+)$/m)?.[1] ?? file;
     const chunks = chunk(raw);
     const vectors = await embed(chunks);
-    const rows = chunks.map((content, i) => ({
-      content,
-      metadata: { source: file, title, chunk: i },
-      embedding: vectors[i] as unknown as string, // supabase-js serializes number[] to the vector type
-    }));
-    const { error } = await sb.from("documents").insert(rows);
-    if (error) { console.error(`  ✗ ${file}: ${error.message}`); process.exit(1); }
-    total += rows.length;
-    console.log(`  ✓ ${file} → ${rows.length} chunks`);
+    chunks.forEach((content, i) =>
+      rows.push({
+        content,
+        metadata: { source: file, title, chunk: i },
+        embedding: vectors[i] as unknown as string, // supabase-js serializes number[] to the vector type
+      })
+    );
+    console.log(`  ✓ ${file} → ${chunks.length} chunks embedded`);
   }
-  console.log(`Done. Ingested ${total} chunks.`);
+
+  // Then replace the old docs (clear + insert keeps re-ingest idempotent).
+  const del = await sb.from("documents").delete().neq("id", -1);
+  if (del.error) { console.error(`  ✗ clearing documents: ${del.error.message}`); process.exit(1); }
+  const { error } = await sb.from("documents").insert(rows);
+  if (error) { console.error(`  ✗ inserting documents: ${error.message}`); process.exit(1); }
+  console.log(`Done. Ingested ${rows.length} chunks.`);
 }
 
 main();

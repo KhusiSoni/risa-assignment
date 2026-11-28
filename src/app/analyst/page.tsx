@@ -23,7 +23,7 @@ const STARTERS: { q: string; uses: string }[] = [
   { q: "How are we tracking against the base-case target?", uses: "Live data" },
   { q: "Which campaign should we cut, and why?", uses: "Live data + strategy notes" },
   { q: "Where is the biggest drop in our funnel?", uses: "Live data + strategy notes" },
-  { q: "How does our ₹131 cost per attendee compare with other Indian college fests?", uses: "Web" },
+  { q: "How does our ₹142 cost per attendee compare with other Indian college fests?", uses: "Web" },
 ];
 
 const TOOL_LABEL: Record<string, string> = {

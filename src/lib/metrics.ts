@@ -7,7 +7,7 @@ export const cac = (c: Pick<Campaign, "spend_inr" | "attendees">) =>
 export const regToAttend = (c: Pick<Campaign, "registrations" | "attendees">) =>
   c.registrations > 0 ? c.attendees / c.registrations : 0;
 
-/** Health band vs the ₹105 base-case blended target. */
+/** Health band per campaign: efficient < ₹120, watch ₹120–250, costly > ₹250 (base-case blended target ₹107). */
 export function cacHealth(value: number): "good" | "warn" | "bad" {
   if (value < 120) return "good";
   if (value <= 250) return "warn";

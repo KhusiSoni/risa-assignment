@@ -10,7 +10,8 @@
     "lint": "next lint",
     "ingest": "tsx scripts/ingest.ts",
     "load-dataset": "tsx scripts/load-dataset.ts",
-    "ask": "tsx scripts/ask.ts"
+    "ask": "tsx scripts/ask.ts",
+    "derive-summaries": "tsx scripts/derive-summaries.ts"
   },
   "engines": {
     "node": ">=20"

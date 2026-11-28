@@ -101,9 +101,10 @@ The database must be set up once (steps 1–3 above: the three SQL files, `npm r
 
 - **Source data:** the provided *Attendee* dataset (CampusFest 2025), kept at `data/raw/Attendee Dataset.xlsx` and loaded **in full** into nine `src_*` tables (event, targets, campaigns, 481 daily marketing rows, 3,685 people, 11,650 interactions, 2,840 registrations, 5,907 status versions, 3,370 check-ins). The 26 exact import-retry duplicates (2 daily, 4 status, 20 check-in records) are removed by stable ID, as the dataset's Read me instructs. The dashboard summaries in `supabase/seed.sql` are aggregates of the same data.
 - **Counting rules (encoded once, in SQL views in `supabase/dataset.sql`):** an attendee is a *distinct external person with an admitted + verified check-in* (`v_verified_visitors`); registration status is the latest version per registration (`v_registration_status`); `v_campaign_funnel_2025` gives each campaign's full funnel for external people, plus an unattributed walk-in row. On these rules 2025 had **2,050** verified external attendees (1,925 campaign-attributed + 125 walk-ins) and **2,800** external registrants, against the official revised goals of 2,200 visitors and 3,200 registrations. Internal, staff and test people (40 admitted) never count.
-- **Key calculations** (all reproducible from the seed): blended CAC = spend ÷ attendees; cost per attendee per channel; register→attend = attendees ÷ registrations; funnel step-conversions.
-- **Model (assumptions):** base **2,850** attendees @ ₹3L (CAC ₹105) and stretch **~4,000** @ ₹6L (CAC ₹149), from a greedy budget allocation with a diminishing-returns curve (marginal CAC → 2× at saturation) and per-channel scale caps. Full reasoning in `data/knowledge/01-growth-model.md` and `06-assumptions-sources.md`.
-- **Prioritization framework:** **ICE** (Impact × Confidence ÷ Effort) for the five bets — `data/knowledge/03-five-bets.md`.
+- **Key calculations** (all reproducible in SQL from the `src_*` tables; `npm run derive-summaries` regenerates the dashboard's funnel, status and daily tables from them): cost per attendee = net spend ÷ verified attendees; register→attend = registered attendees ÷ registrants; funnel step-conversions.
+- **One basis for attendees:** the dashboard, the targets and the 2025 baseline all count *campaign-attributed* verified external attendees (2025: **1,925** at **₹142** each, 68.8% of 2,800 registrants). The 125 walk-ins are reported separately, so they never inflate a comparison; with them, 2025 had 2,050 verified visitors (₹134 each) against the official 2,200 goal.
+- **Model (assumptions):** base **2,810** attendees @ ₹3.0L (₹107 each) and stretch **3,958 ≈ 4,000** @ ₹5.95L (₹150 each), from a greedy ₹1,000-step budget allocation where each channel's marginal cost rises linearly to 2× at its cap (referrals 3×, partnerships and community 2.2×, ambassadors 2×, organic search 1.8× their 2025 attendees), with costs 10%/20% below 2025. The reconstruction reproduces the deck's channel budgets (e.g. referrals ₹77k base / ₹69k stretch). Correcting the 2025 baseline to the dataset's counting rules lowered organic search by 36 attendees, moving the targets from 2,846 / 3,994. Full reasoning in `data/knowledge/01-growth-model.md` and `06-assumptions-sources.md`.
+- **Prioritization framework:** **ICE** (Impact × Confidence × Ease, each 1–10) for the five bets — `data/knowledge/03-five-bets.md`.
 - Facts vs assumptions are separated throughout, and the analyst is instructed to keep them separate.
 
 ## 6. Testing the analyst
@@ -111,7 +112,7 @@ The database must be set up once (steps 1–3 above: the three SQL files, `npm r
 The analyst is tested on unfamiliar questions, changed data, and when to refuse. Try:
 - *"How are we tracking vs the base-case target?"* → runs SQL on live totals, compares to `targets`.
 - *"Which campaign should we cut and why?"* → SQL on cost/attendee + RAG playbook → recommends Creator Partners.
-- *"Benchmark our ₹131 CAC against other Indian college fests."* → web search, cites sources, marks as external.
+- *"Benchmark our ₹142 cost per attendee against other Indian college fests."* → web search, cites sources, marks as external.
 - *"Create a task to pause Paid Social."* → proposes a task; nothing is written until you click **Confirm**.
 - Change a campaign's attendees in `/campaigns`, then ask *"what's our blended CAC now?"* → the answer reflects the edit.
 - Ask something the data can't answer (e.g. *"what's the weather on event day?"* with no web result) → it says so instead of guessing.
@@ -151,6 +152,7 @@ docs/                                 3-slide strategy PDF + its HTML source
 scripts/ingest.ts                     embed knowledge base → pgvector
 scripts/load-dataset.ts               load + dedupe the original xlsx into src_* tables
 scripts/ask.ts                        question the analyst from the terminal (shows its SQL)
+scripts/derive-summaries.ts           rebuild dashboard funnel/status/daily tables from src_* (--sql prints seed rows)
 src/lib/                              supabase, embeddings, rag, agent, metrics
 src/app/                             dashboard, campaigns, tasks, analyst + /api
 ```

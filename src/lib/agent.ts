@@ -28,6 +28,8 @@ A) LIVE WORKING DATA (editable in the app; reflects the team's current plan and 
 - targets(scenario['historical'|'base'|'stretch'], attendees, budget_inr, blended_cac, note)  -- 2026 plan scenarios (assumptions)
 - funnel_stages(stage_order, stage, value), reg_status(status, count), daily_metrics(day, impressions, spend_inr, reg_starts, registrations, checkins)  -- dashboard summaries
 Live totals: only campaigns with status <> 'planned'. Cost per attendee = spend_inr::float / nullif(attendees,0).
+Basis: campaigns.attendees and all targets rows count CAMPAIGN-ATTRIBUTED verified external attendees (2025 historical: 1,925 at ₹142). Walk-ins (125 in 2025, no campaign) are excluded from targets; with them 2025 had 2,050 verified visitors (₹134 each). Say which basis you use when quoting attendance or cost per attendee.
+The 2025 headline figures are stored: targets WHERE scenario = 'historical' (attendees 1925, budget_inr 274000 = actual net spend, blended_cac 142). Use them for "2025" comparisons; don't re-derive them another way. Spend always comes from spend_inr / marketing_spend_inr — never back-calculate spend by multiplying a cost per attendee.
 
 B) ORIGINAL 2025 SOURCE DATASET (read-only facts, CampusFest 2025, fictional, 15 Jan–20 Apr 2025; event 12–13 Apr 2025; timestamps IST)
 - src_event(event_name, history_start, history_end, event_starts_at, event_ends_at, timezone, currency, fictional)

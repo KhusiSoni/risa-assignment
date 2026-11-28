@@ -52,9 +52,9 @@ export default async function Overview() {
 
   const { campaigns, targets, funnel, regStatus, daily } = data;
   const m = liveTotals(campaigns);
-  const hist = { attendees: targets.historical?.attendees ?? 2090, cac: targets.historical?.blended_cac ?? 131 };
-  const base = { attendees: targets.base?.attendees ?? 2850, budget: targets.base?.budget_inr ?? 300000, cac: targets.base?.blended_cac ?? 105 };
-  const stretch = { attendees: targets.stretch?.attendees ?? 4000 };
+  const hist = { attendees: targets.historical?.attendees ?? 1925, cac: targets.historical?.blended_cac ?? 142 };
+  const base = { attendees: targets.base?.attendees ?? 2810, budget: targets.base?.budget_inr ?? 300000, cac: targets.base?.blended_cac ?? 107 };
+  const stretch = { attendees: targets.stretch?.attendees ?? 3958 };
   const counted = campaigns.filter((c) => c.status !== "planned").length;
 
   // ---- ticket hero (one scale for fill, markers and labels) ----
@@ -71,7 +71,7 @@ export default async function Overview() {
   // ---- KPI tones ----
   const cacTone: Tone = m.blendedCac <= base.cac ? "good" : m.blendedCac <= hist.cac ? "warn" : "bad";
   const cacNote = cacTone === "good" ? "On target" : cacTone === "warn" ? "Above target" : "Above 2025 level";
-  const histRate = funnel.length >= 2 ? funnel[funnel.length - 1].value / funnel[funnel.length - 2].value : 0.736;
+  const histRate = funnel.length >= 2 ? funnel[funnel.length - 1].value / funnel[funnel.length - 2].value : 0.6875;
   const rateGap = m.regToAttend - histRate;
   const rateTone: Tone = rateGap >= 0 ? "good" : rateGap >= -0.03 ? "warn" : "bad";
   const rateNote = rateTone === "good" ? "Holding 2025 rate" : `${(Math.abs(rateGap) * 100).toFixed(1)} pts below 2025`;
@@ -120,13 +120,15 @@ export default async function Overview() {
 
         <div className="ticket">
           <div className="min-w-0 p-6 sm:p-8">
-            <div className="font-mono text-[11px] uppercase tracking-[0.12em] text-white/75">Admitted attendees</div>
+            <div className="font-mono text-[11px] uppercase tracking-[0.12em] text-white/75">Verified attendees · campaign-attributed</div>
             <div className="h-display num mt-2 text-[76px] sm:text-[104px]">{fmt(m.attendees)}</div>
             <p className="mt-2 max-w-[46ch] text-[14.5px] text-white/85">
-              {m.attendees >= hist.attendees
-                ? `Already ${fmt(m.attendees - hist.attendees)} past the 2025 edition's ${fmt(hist.attendees)}.`
-                : `${fmt(hist.attendees - m.attendees)} short of the 2025 edition's ${fmt(hist.attendees)}.`}{" "}
-              Campaigns marked planned are not counted.
+              {m.attendees > hist.attendees
+                ? `${fmt(m.attendees - hist.attendees)} past 2025's ${fmt(hist.attendees)}.`
+                : m.attendees === hist.attendees
+                  ? `Level with 2025's ${fmt(hist.attendees)}.`
+                  : `${fmt(hist.attendees - m.attendees)} short of 2025's ${fmt(hist.attendees)}.`}{" "}
+              Walk-ins (125 in 2025) and planned campaigns are not counted; targets use the same basis.
             </p>
 
             {/* target track, drawn to scale */}
@@ -222,7 +224,7 @@ export default async function Overview() {
       {/* ===== funnel + registration quality ===== */}
       <div className="grid gap-12 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] lg:gap-10">
         <section aria-labelledby="funnel-title">
-          <SectionHead id="funnel-title" eyebrow="CampusFest 2025 · historical" title="Acquisition funnel" note="Bars show the share of the previous stage that made it through." />
+          <SectionHead id="funnel-title" eyebrow="CampusFest 2025 · historical" title="Acquisition funnel" note="External people only. Bars show the share of the previous stage that made it through. 125 more visitors walked in without registering." />
           <ol className="panel divide-y divide-line">
             {steps.map((s, i) => {
               const isWeak = i === weakest;

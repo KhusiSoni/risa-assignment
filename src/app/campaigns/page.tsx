@@ -14,7 +14,8 @@ const NUM_FIELDS: { key: NumField; label: string }[] = [
 ];
 const STATUSES: Campaign["status"][] = ["active", "paused", "planned"];
 const HEALTH: Record<"good" | "warn" | "bad", string> = { good: "Efficient", warn: "Watch", bad: "Costly" };
-const BASE_CAC = 105;
+const BASE_CAC = 107; // 2026 base-case cost per attendee (targets table)
+const HIST_CAC = 142; // 2025 actual, campaign-attributed
 
 type SaveState = { kind: "idle" | "saving" | "saved" | "error"; msg?: string };
 
@@ -112,7 +113,7 @@ export default function CampaignsPage() {
   }
 
   const totals = rows ? liveTotals(rows) : null;
-  const totalTone: Tone = !totals ? "neutral" : totals.blendedCac <= BASE_CAC ? "good" : totals.blendedCac <= 131 ? "warn" : "bad";
+  const totalTone: Tone = !totals ? "neutral" : totals.blendedCac <= BASE_CAC ? "good" : totals.blendedCac <= HIST_CAC ? "warn" : "bad";
 
   const numInput = (c: Campaign, key: NumField, label: string) => (
     <input
