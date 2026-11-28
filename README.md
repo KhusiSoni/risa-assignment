@@ -1,5 +1,7 @@
 # CampusFest Growth Center
 
+**Live app: https://risa-assignment-ten.vercel.app** (Overview `/`, Campaigns `/campaigns`, Tasks `/tasks`, AI Analyst `/analyst`)
+
 **Submitted by Khusi Soni** · RISA Labs Growth APM assignment · 3-slide strategy: [`docs/CampusFest-2026-Growth-Strategy-Khusi-Soni.pdf`](docs/CampusFest-2026-Growth-Strategy-Khusi-Soni.pdf) (source: `docs/strategy-slides.html`)
 
 An attendee-growth **command center** for a Mumbai college festival (RISA Growth APM assignment, **Challenge A — Attendee Growth**). It combines a live analytics dashboard, a campaign & task management tool with persistent changes, and an **embedded AI Growth Analyst** that answers from real application data using **hybrid RAG + live SQL + web search**.
@@ -93,6 +95,8 @@ npm install
    ```
 
 ### Deploy (Vercel)
+
+The submitted build is live at **https://risa-assignment-ten.vercel.app**.
 
 [![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2FKhusiSoni%2Frisa-assignment&env=NEXT_PUBLIC_SUPABASE_URL,SUPABASE_SERVICE_ROLE_KEY,GOOGLE_API_KEYS&envDescription=Supabase%20project%20URL%20%2B%20service-role%20key%2C%20and%20one%20or%20more%20comma-separated%20Gemini%20API%20keys&project-name=campusfest-growth-center)
 
