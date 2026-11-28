@@ -3,6 +3,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import type { Task } from "@/lib/types";
 import { Notice, PageHead } from "@/components/ui";
 import { IconArrowRight, IconPlus, IconTrash } from "@/components/icons";
+import { ResetDemoButton } from "@/components/ResetDemoButton";
 
 const COLS: { key: Task["status"]; label: string; empty: string }[] = [
   { key: "todo", label: "To do", empty: "Nothing waiting." },
@@ -130,10 +131,13 @@ export default function TasksPage() {
         eyebrow="Execution"
         title="Task board"
         actions={
-          <button type="button" onClick={() => setAdding((v) => !v)} className="btn btn-primary" aria-expanded={adding}>
-            <IconPlus size={17} />
-            New task
-          </button>
+          <>
+            <ResetDemoButton onDone={load} />
+            <button type="button" onClick={() => setAdding((v) => !v)} className="btn btn-primary" aria-expanded={adding}>
+              <IconPlus size={17} />
+              New task
+            </button>
+          </>
         }
       >
         Owners and deadlines for the growth plan. Tasks the analyst suggests land here once you approve them.

@@ -77,6 +77,13 @@ export const IconTrash = (p: P) => (
   </Base>
 );
 
+export const IconReset = (p: P) => (
+  <Base {...p}>
+    <path d="M4 12a8 8 0 1 0 2.4-5.7" />
+    <path d="M4 4.5v4.2h4.2" />
+  </Base>
+);
+
 export const IconSend = (p: P) => (
   <Base {...p}>
     <path d="M12 19V5M5.5 11.5 12 5l6.5 6.5" />

@@ -18,6 +18,8 @@ An attendee-growth **command center** for a Mumbai college festival (RISA Growth
 
 Edits to campaigns (spend, attendees, status) are saved to Postgres and the dashboard's KPIs, blended CAC and channel health recompute from them — the insight→action loop.
 
+**Reset to original data.** The Campaigns and Tasks pages have a *Reset to original data* button. After a plain-language confirmation it puts the 7 campaigns, the 4 starting tasks and the base/stretch targets back to the original CampusFest 2025 dataset, and deletes any campaigns or tasks that were added (`POST /api/reset`). It writes the original rows first and only then removes extras, so a failure never leaves a table empty. The source dataset tables (`src_*`) are never edited by the app, so they need no reset. The starting rows live in `src/lib/seed-data.ts` and must match `supabase/seed.sql`. There is no passcode: anyone with the link can reset, which suits a review demo.
+
 ## 2. Architecture
 
 ```

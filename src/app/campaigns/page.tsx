@@ -4,6 +4,7 @@ import type { Campaign } from "@/lib/types";
 import { cac, cacHealth, fmt, inr, lakh, liveTotals } from "@/lib/metrics";
 import { Notice, PageHead, StatusChip, type Tone } from "@/components/ui";
 import { IconPlus, IconTrash } from "@/components/icons";
+import { ResetDemoButton } from "@/components/ResetDemoButton";
 
 type NumField = "budget_inr" | "spend_inr" | "registrations" | "attendees";
 const NUM_FIELDS: { key: NumField; label: string }[] = [
@@ -169,10 +170,13 @@ export default function CampaignsPage() {
         eyebrow="Execution"
         title="Campaigns"
         actions={
-          <button type="button" onClick={() => setAdding((v) => !v)} className="btn btn-primary" aria-expanded={adding}>
-            <IconPlus size={17} />
-            New campaign
-          </button>
+          <>
+            <ResetDemoButton onDone={load} />
+            <button type="button" onClick={() => setAdding((v) => !v)} className="btn btn-primary" aria-expanded={adding}>
+              <IconPlus size={17} />
+              New campaign
+            </button>
+          </>
         }
       >
         Edit spend, attendees or status and the Overview recomputes from these rows. Changes save when you leave a field.
