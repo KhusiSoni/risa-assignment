@@ -70,9 +70,24 @@ npm install
    ```
 
 ### Deploy (Vercel)
-- Push this folder to GitHub, import into Vercel, set **Root Directory** to `growth-center` (if it's a subfolder).
-- Add all env vars from `.env.example` in Vercel → Project → Settings → Environment Variables.
-- The chat route runs on the Node.js runtime (`maxDuration = 60`).
+
+[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2FKhusiSoni%2Frisa-assignment&env=NEXT_PUBLIC_SUPABASE_URL,SUPABASE_SERVICE_ROLE_KEY,GOOGLE_API_KEYS&envDescription=Supabase%20project%20URL%20%2B%20service-role%20key%2C%20and%20one%20or%20more%20comma-separated%20Gemini%20API%20keys&project-name=campusfest-growth-center)
+
+The Next.js app is at the **repository root**, so Vercel auto-detects it — no Root Directory or build settings to change. Either click the button above, or in Vercel choose **Add New → Project → Import** this repo and click **Deploy**.
+
+Environment variables (Vercel → Project → Settings → Environment Variables):
+
+| Variable | Required | Notes |
+|---|---|---|
+| `NEXT_PUBLIC_SUPABASE_URL` | **Yes** | Supabase → Project Settings → API |
+| `SUPABASE_SERVICE_ROLE_KEY` | **Yes** | Server-only; never exposed to the browser |
+| `GOOGLE_API_KEYS` | **Yes** | One or more Gemini keys, comma-separated (failover on rate limits). `GOOGLE_API_KEY` also works |
+| `TAVILY_API_KEY` | No | Enables the analyst's web-search tool; without it the analyst uses SQL + knowledge base only |
+| `GEMINI_CHAT_MODEL` | No | Default `gemini-2.5-flash` |
+| `GEMINI_EMBED_MODEL` | No | Default `gemini-embedding-001` |
+| `GEMINI_EMBED_DIM` | No | Default `768` (must match `vector(768)` in `supabase/schema.sql`) |
+
+The database must be set up once (steps 1–2 above: `schema.sql`, `seed.sql`, `npm run ingest`) — Vercel only hosts the app. The chat route runs on the Node.js runtime (`maxDuration = 60`).
 
 ## 5. Data sources, assumptions & calculations
 
@@ -108,6 +123,8 @@ The analyst is tested on unfamiliar questions, changed data, and when to refuse.
 ```
 supabase/schema.sql · seed.sql        DB schema (pgvector, RPCs) + seed data
 data/knowledge/*.md                   RAG knowledge base (strategy, bets, KPIs)
+data/raw/Attendee Dataset.xlsx        original provided dataset (Challenge A), kept for testing
+docs/                                 3-slide strategy PDF + its HTML source
 scripts/ingest.ts                     embed knowledge base → pgvector
 src/lib/                              supabase, embeddings, rag, agent, metrics
 src/app/                             dashboard, campaigns, tasks, analyst + /api

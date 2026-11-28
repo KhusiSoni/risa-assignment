@@ -1,0 +1,541 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>CampusFest 2026 Growth Strategy</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders:opsz,wght@10..72,600..900&family=Instrument+Sans:wght@400..700&family=JetBrains+Mono:wght@400..600&display=swap">
+<style>
+/*
+ * Layout: 1600×900 slides; answer-first headline, evidence below, sources in a footer rule.
+ * Type:   Big Shoulders (headlines, numerals) · Instrument Sans (body) · JetBrains Mono (labels).
+ * Colour: the Growth Center identity (plum-tinted neutrals, rani-pink accent). Audience colours are a validated
+ *         categorical set; good / warn / bad appear only on slide 3 as scale / change / stop, always with a shape.
+ */
+:root {
+  --page: #FFFFFF;
+  --panel: #F5F3F7;
+  --ink: #1A1424;
+  --muted: #625B70;
+  --line: #E2DDE8;
+  --accent: #C21E63;
+  --ticket: #A81452;
+  --seg-college: #B5175C;
+  --seg-referral: #4B5BC4;
+  --seg-search: #1C8DA8;
+  --seg-social: #E08FB4;
+  --good: #1F8A4C;
+  --warn: #C08A12;
+  --bad: #D2452B;
+  --display: "Big Shoulders", "Arial Narrow", Impact, sans-serif;
+  --body: "Instrument Sans", "Segoe UI", system-ui, sans-serif;
+  --mono: "JetBrains Mono", Consolas, ui-monospace, monospace;
+}
+@page { size: 1600px 900px; margin: 0; }
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--page); color: var(--ink); font-family: var(--body); -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.slide { width: 1600px; height: 900px; padding: 36px 60px 28px; display: flex; flex-direction: column; overflow: hidden; break-after: page; position: relative; }
+.slide:last-child { break-after: auto; }
+.num { font-variant-numeric: tabular-nums; }
+.eyebrow { font-family: var(--mono); font-size: 12.5px; letter-spacing: .09em; text-transform: uppercase; color: var(--muted); }
+.display { font-family: var(--display); font-weight: 800; line-height: .95; letter-spacing: .003em; }
+
+/* header */
+.top { display: flex; justify-content: space-between; align-items: flex-start; gap: 24px; }
+.top .q { display: flex; align-items: center; gap: 10px; }
+.mark { width: 30px; height: 21px; flex: none; }
+.who { text-align: right; }
+.who .name { font-family: var(--display); font-weight: 800; font-size: 30px; line-height: 1; }
+.who .role { margin-top: 6px; }
+h1 { font-family: var(--display); font-weight: 800; font-size: 50px; line-height: .96; margin: 12px 0 0; max-width: 1240px; text-wrap: balance; }
+.sub { margin: 8px 0 0; font-size: 16px; line-height: 1.4; color: var(--muted); max-width: 1300px; }
+.main { flex: 1; min-height: 0; margin-top: 18px; }
+.foot { margin-top: 12px; padding-top: 9px; border-top: 1px solid var(--line); font-size: 11px; line-height: 1.5; color: var(--muted); display: flex; gap: 28px; }
+.foot b { color: var(--ink); font-weight: 600; }
+.foot .page { margin-left: auto; font-family: var(--mono); white-space: nowrap; }
+
+h2 { font-family: var(--display); font-weight: 800; font-size: 24px; line-height: 1; margin: 0; }
+.h2row { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; margin-bottom: 12px; }
+.note { font-size: 12.5px; line-height: 1.45; color: var(--muted); }
+
+table { border-collapse: collapse; width: 100%; }
+th { text-align: left; font-family: var(--mono); font-weight: 500; font-size: 11px; letter-spacing: .07em; text-transform: uppercase; color: var(--muted); padding: 0 10px 8px; border-bottom: 1.5px solid var(--ink); vertical-align: bottom; }
+td { padding: 7px 10px; border-bottom: 1px solid var(--line); font-size: 14px; line-height: 1.35; vertical-align: top; }
+th:first-child, td:first-child { padding-left: 0; }
+th:last-child, td:last-child { padding-right: 0; }
+.r { text-align: right; }
+.strong { font-weight: 600; }
+.dim { color: var(--muted); }
+
+/* ---------- slide 1 ---------- */
+.s1 { display: grid; grid-template-columns: 400px 1fr; gap: 40px; height: 100%; }
+.ticket { position: relative; display: grid; grid-template-rows: 1fr 1fr; background: var(--ticket); color: #fff; border-radius: 14px; overflow: hidden; }
+.ticket > div { padding: 14px 22px; position: relative; }
+.ticket .stub { border-top: 2px dashed rgba(255,255,255,.4); }
+.ticket .stub::before, .ticket .stub::after { content: ""; position: absolute; width: 22px; height: 22px; border-radius: 50%; background: var(--page); top: -12px; }
+.ticket .stub::before { left: -11px; }
+.ticket .stub::after { right: -11px; }
+.ticket .lab { font-family: var(--mono); font-size: 11.5px; letter-spacing: .12em; text-transform: uppercase; color: rgba(255,255,255,.78); }
+.ticket .big { font-family: var(--display); font-weight: 800; font-size: 56px; line-height: .9; margin-top: 4px; }
+.ticket .big small { font-size: 19px; font-weight: 700; margin-left: 6px; }
+.ticket .facts { margin-top: 6px; font-size: 13.5px; color: rgba(255,255,255,.92); }
+.ticket .conf { margin-top: 3px; font-size: 12.5px; color: rgba(255,255,255,.78); }
+.believe { margin-top: 16px; }
+.believe ol { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 7px; }
+.believe li { font-size: 13px; line-height: 1.4; color: var(--muted); padding-left: 14px; border-left: 2px solid var(--line); }
+.believe li b { color: var(--ink); font-weight: 600; }
+.left { display: flex; flex-direction: column; }
+
+.right { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.stack { display: grid; grid-template-columns: 112px 1fr 110px; align-items: center; row-gap: 8px; column-gap: 14px; }
+.stack .lbl { font-size: 14px; font-weight: 600; }
+.stack .lbl span { display: block; font-weight: 400; font-size: 12px; color: var(--muted); }
+.stack .track { position: relative; height: 30px; }
+.stack .bar { display: flex; height: 100%; gap: 2px; }
+.seg { height: 100%; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.seg:first-child { border-radius: 0; }
+.seg:last-child { border-radius: 0 4px 4px 0; }
+.seg.college { background: var(--seg-college); color: #fff; }
+.seg.referral { background: var(--seg-referral); color: #fff; }
+.seg.search { background: var(--seg-search); color: var(--ink); }
+.seg.social { background: repeating-linear-gradient(135deg, var(--seg-social) 0 6px, #EAB0CB 6px 9px); color: var(--ink); }
+.stack .tot { font-family: var(--display); font-weight: 800; font-size: 23px; line-height: 1; }
+.stack .tot span { font-family: var(--body); font-weight: 400; font-size: 12px; color: var(--muted); display: block; }
+.axis { grid-column: 2; position: relative; height: 16px; border-top: 1px solid var(--line); }
+.axis span { position: absolute; top: 3px; transform: translateX(-50%); font-family: var(--mono); font-size: 10.5px; color: var(--muted); }
+.axis span:first-child { transform: none; }
+.axis span:last-child { transform: translateX(-100%); }
+.sw { display: inline-block; width: 11px; height: 11px; border-radius: 2px; margin-right: 8px; vertical-align: -1px; }
+.sw.social { background: repeating-linear-gradient(135deg, var(--seg-social) 0 3px, #EAB0CB 3px 5px); }
+
+.tables { display: grid; grid-template-columns: 1fr 350px; gap: 30px; align-items: start; }
+.aud td { font-size: 13px; padding-top: 6px; padding-bottom: 6px; }
+.aud td .who2 { font-weight: 600; }
+.aud td .det { font-size: 12px; color: var(--muted); }
+.funnel td { padding-top: 5px; padding-bottom: 5px; font-size: 13.5px; }
+.funnel td:first-child { font-weight: 600; }
+.funnel .hl td { background: var(--panel); }
+.funnel .hl td:first-child { padding-left: 8px; }
+
+/* ---------- slide 2 ---------- */
+.s2 { display: grid; grid-template-columns: 470px 1fr; gap: 44px; height: 100%; }
+.wf svg { display: block; }
+.decisions { margin-top: 10px; display: grid; gap: 6px; }
+.dec { display: grid; grid-template-columns: 104px 1fr; gap: 12px; font-size: 12.8px; line-height: 1.38; }
+.dec .k { font-family: var(--mono); font-size: 11px; letter-spacing: .08em; text-transform: uppercase; padding-top: 2px; }
+.dec .k.up { color: var(--accent); font-weight: 600; }
+.dec .v { color: var(--muted); }
+.dec .v b { color: var(--ink); font-weight: 600; }
+.bets td { font-size: 12.5px; line-height: 1.36; padding-top: 7px; padding-bottom: 7px; }
+.bets .rank { width: 62px; }
+.bets .rank .n { font-family: var(--display); font-weight: 800; font-size: 30px; line-height: .9; }
+.bets .rank .ice { font-family: var(--mono); font-size: 10.5px; color: var(--muted); margin-top: 4px; white-space: nowrap; }
+.bets .title { font-weight: 700; font-size: 14px; }
+.tag { display: inline-block; margin-left: 6px; font-size: 10.5px; font-weight: 700; padding: 1px 7px; border-radius: 99px; vertical-align: 2px; letter-spacing: .02em; }
+.tag.dd { background: rgba(194,30,99,.1); color: var(--accent); }
+.tag.st { background: var(--panel); color: var(--muted); }
+.tag.dp { border: 1px solid var(--line); color: var(--muted); }
+.bets .adds { font-family: var(--display); font-weight: 800; font-size: 24px; line-height: .95; white-space: nowrap; }
+.bets .adds span { display: block; font-family: var(--body); font-weight: 400; font-size: 11.5px; color: var(--muted); margin-top: 3px; white-space: normal; }
+.bets tr.dep td { color: var(--muted); }
+.bets tr.dep .title, .bets tr.dep .adds { color: var(--ink); }
+
+/* ---------- slide 3 ---------- */
+.s3 { display: flex; flex-direction: column; gap: 22px; height: 100%; }
+.watch th.sc, .watch th.ch, .watch th.st { white-space: nowrap; }
+.watch td { font-size: 12.8px; line-height: 1.38; padding-top: 10px; padding-bottom: 10px; }
+.watch .bet { width: 150px; font-weight: 700; font-size: 13.5px; }
+.watch .bet span { display: block; font-weight: 400; font-size: 11.5px; color: var(--muted); margin-top: 2px; }
+.watch .thr { width: 128px; }
+.watch .thr b { display: block; font-variant-numeric: tabular-nums; font-size: 13.5px; }
+.watch tr.pace td { background: var(--panel); }
+.watch tr.pace td:first-child { padding-left: 10px; }
+.watch tr.pace td:last-child { padding-right: 10px; }
+.glyph { display: inline-block; vertical-align: -1px; margin-right: 6px; }
+.loop { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+.loop > div { padding: 15px 20px 16px; position: relative; }
+.loop > div + div { border-left: 1px solid var(--line); }
+.loop .st-n { font-family: var(--mono); font-size: 11.5px; letter-spacing: .08em; color: var(--accent); text-transform: uppercase; font-weight: 600; }
+.loop h3 { margin: 4px 0 4px; font-family: var(--display); font-weight: 800; font-size: 20px; line-height: 1; }
+.loop p { margin: 0; font-size: 12.5px; line-height: 1.4; color: var(--muted); }
+.loop p b { color: var(--ink); font-weight: 600; }
+.example { font-size: 13px; line-height: 1.5; color: var(--muted); }
+.example b { color: var(--ink); font-weight: 600; }
+</style>
+</head>
+<body>
+
+<!-- ======================================================= SLIDE 1 -->
+<section class="slide">
+  <div class="top">
+    <div class="q">
+      <svg class="mark" viewBox="0 0 32 22" aria-hidden="true"><path d="M3 0H29A3 3 0 0 1 32 3V8A3 3 0 0 0 32 14V19A3 3 0 0 1 29 22H3A3 3 0 0 1 0 19V14A3 3 0 0 0 0 8V3A3 3 0 0 1 3 0Z" fill="#C21E63"/><path d="M22 3.5v15" stroke="#fff" stroke-width="1.4" stroke-dasharray="2 2"/></svg>
+      <span class="eyebrow">01 / 03 · How high can we aim?</span>
+    </div>
+    <div class="who">
+      <div class="name">Khusi Soni</div>
+      <div class="eyebrow role">RISA Labs Growth APM · Challenge A, attendee growth</div>
+    </div>
+  </div>
+  <h1>2,850 attendees on the same ₹3L budget. 4,000 if we double it.</h1>
+  <p class="sub">CampusFest 2026, Mumbai. The goal is people who walk through the gate. Both targets come from a channel-by-channel model on the 2025 attendee data, with growth capped and costs rising as channels saturate.</p>
+
+  <div class="main s1">
+    <div class="left">
+      <div class="ticket">
+        <div>
+          <div class="lab">Base case · realistic</div>
+          <div class="big num">2,850<small>attendees</small></div>
+          <div class="facts num">₹3.0L budget · ₹105 per attendee · +36% on 2025’s 2,090</div>
+          <div class="conf">High confidence: reallocation only, no new channels.</div>
+        </div>
+        <div class="stub">
+          <div class="lab">Stretch · ambitious</div>
+          <div class="big num">4,000<small>attendees</small></div>
+          <div class="facts num">₹6.0L budget · ₹149 per attendee · +91% on 2025</div>
+          <div class="conf">Medium confidence: needs referrals at 3× and show-up near 74%.</div>
+        </div>
+      </div>
+
+      <div class="believe">
+        <div class="eyebrow">Why believe the number</div>
+        <ol>
+          <li><b>Same channels, better mix.</b> ₹1.52L moves out of Paid Social and Creators (₹273 and ₹337 per attendee; half never came) into five channels that delivered at ₹65–108.</li>
+          <li><b>Growth is capped.</b> Referrals at most 3×, partnerships 2.2× and ambassadors 2× their 2025 level, with marginal cost doubling near each cap.</li>
+          <li><b>A sliver of the market.</b> 2,850 is 0.4% of Mumbai University’s ~7 lakh students; Mood Indigo draws ~1.4 lakh.</li>
+          <li><b>Seats are not the limit.</b> The stretch peaks near 4,000 a day against an assumed ~5,000-a-day venue, with registration-gated entry.</li>
+        </ol>
+      </div>
+    </div>
+
+    <div class="right">
+      <div>
+        <div class="h2row">
+          <h2>Where the attendees come from</h2>
+          <span class="note">To scale. 2025 shows the 1,945 tied to a campaign; its 145 untracked walk-ins are left out of every target.</span>
+        </div>
+        <div class="stack">
+          <div class="lbl">2025 actual<span>₹2.74L spent</span></div>
+          <div class="track"><div class="bar">
+            <div class="seg college" style="width:calc(775/4000*100%)">775</div>
+            <div class="seg referral" style="width:calc(275/4000*100%)">275</div>
+            <div class="seg search" style="width:calc(380/4000*100%)">380</div>
+            <div class="seg social" style="width:calc(515/4000*100%)">515</div>
+          </div></div>
+          <div class="tot num">1,945<span>tracked</span></div>
+
+          <div class="lbl">Base<span>₹3.0L</span></div>
+          <div class="track"><div class="bar">
+            <div class="seg college" style="width:calc(1332/4000*100%)">1,332</div>
+            <div class="seg referral" style="width:calc(828/4000*100%)">828</div>
+            <div class="seg search" style="width:calc(686/4000*100%)">686</div>
+          </div></div>
+          <div class="tot num">2,846<span>≈ 2,850</span></div>
+
+          <div class="lbl">Stretch<span>₹5.95L</span></div>
+          <div class="track"><div class="bar">
+            <div class="seg college" style="width:calc(1634/4000*100%)">1,634</div>
+            <div class="seg referral" style="width:calc(834/4000*100%)">834</div>
+            <div class="seg search" style="width:calc(752/4000*100%)">752</div>
+            <div class="seg social" style="width:calc(774/4000*100%)">774</div>
+          </div></div>
+          <div class="tot num">3,994<span>≈ 4,000</span></div>
+
+          <div class="axis"><span style="left:0">0</span><span style="left:25%">1,000</span><span style="left:50%">2,000</span><span style="left:75%">3,000</span><span style="left:100%">4,000</span></div>
+        </div>
+      </div>
+
+      <div class="tables">
+        <table class="aud">
+          <thead>
+            <tr><th>Target audience</th><th class="r">Pool (est.)</th><th class="r">Base</th><th class="r">Of pool</th><th>Why this priority</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><span class="sw" style="background:var(--seg-college)"></span><span class="who2">Partner-college students</span><div class="det">20 colleges on the three local lines · via partnerships, ambassadors</div></td>
+              <td class="r num">~60,000<div class="det">20 × ~3,000</div></td>
+              <td class="r num strong">1,332</td><td class="r num">2.2%</td>
+              <td><b>Highest.</b> 75–86% of registrants showed up.</td>
+            </tr>
+            <tr>
+              <td><span class="sw" style="background:var(--seg-referral)"></span><span class="who2">Friends of registrants</span><div class="det">via the referral engine</div></td>
+              <td class="r num">~18,000<div class="det">5 invites × 3,573</div></td>
+              <td class="r num strong">828</td><td class="r num">4.6%</td>
+              <td><b>High.</b> ₹69 per attendee; 79% showed up.</td>
+            </tr>
+            <tr>
+              <td><span class="sw" style="background:var(--seg-search)"></span><span class="who2">Wider Mumbai University</span><div class="det">via search and college community groups</div></td>
+              <td class="r num">~7,00,000<div class="det">~800 colleges</div></td>
+              <td class="r num strong">686</td><td class="r num">0.1%</td>
+              <td><b>Steady.</b> Cheap, but capped by search demand.</td>
+            </tr>
+            <tr>
+              <td><span class="sw social"></span><span class="who2">Broad 18–25 social</span><div class="det">via paid social and creators</div></td>
+              <td class="r dim">not sized</td>
+              <td class="r num strong">0<div class="det">774 stretch</div></td><td class="r dim">—</td>
+              <td><b>Low.</b> Half never came. Stretch only.</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <table class="funnel">
+          <thead>
+            <tr><th>Funnel</th><th class="r">2025 actual</th><th class="r">Base</th><th class="r">Stretch</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Reach (ad impressions)</td><td class="r num">10.3L</td><td class="r num">13.0L</td><td class="r num">20.4L</td></tr>
+            <tr><td>Landing sessions</td><td class="r num">24,736</td><td class="r num">31,100</td><td class="r num">48,900</td></tr>
+            <tr><td>Registrations</td><td class="r num">2,840</td><td class="r num">3,573</td><td class="r num">5,612</td></tr>
+            <tr class="hl"><td>Attendees</td><td class="r num strong">2,090</td><td class="r num strong">2,846</td><td class="r num strong">3,994</td></tr>
+            <tr><td>Register → attend</td><td class="r num">73.6%</td><td class="r num">79.7%</td><td class="r num">71.2%</td></tr>
+            <tr><td>Marketing spend</td><td class="r num">₹2.74L</td><td class="r num">₹3.00L</td><td class="r num">₹5.95L</td></tr>
+            <tr><td>Cost per attendee</td><td class="r num">₹131</td><td class="r num">₹105</td><td class="r num">₹149</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="note" style="margin:-4px 0 0">Model: budget goes ₹1,000 at a time to the channel with the lowest marginal cost. Registrations = each channel’s attendees ÷ its 2025 show-up rate; sessions and reach are back-solved at 2025 step rates (11.5% session→registration, 2.4% impression→session). Stretch show-up dips because paid returns.</p>
+    </div>
+  </div>
+
+  <div class="foot">
+    <div><b>Facts</b> from the CampusFest 2025 attendee dataset: funnel, per-channel spend, registrations and admitted check-ins. <b>Assumptions:</b> Mumbai and a 2026 edition; channel caps; marginal cost rising to 2× at cap; channel costs 10% (base) and 20% (stretch) below 2025 from better targeting; ~5,000-a-day venue; audience pools. <b>Sources:</b> Careers360 and Times Higher Education (Mumbai University enrolment), IIT Bombay (Mood Indigo 2019 footfall).</div>
+    <div class="page">1 / 3</div>
+  </div>
+</section>
+
+<!-- ======================================================= SLIDE 2 -->
+<section class="slide">
+  <div class="top">
+    <div class="q">
+      <svg class="mark" viewBox="0 0 32 22" aria-hidden="true"><path d="M3 0H29A3 3 0 0 1 32 3V8A3 3 0 0 0 32 14V19A3 3 0 0 1 29 22H3A3 3 0 0 1 0 19V14A3 3 0 0 0 0 8V3A3 3 0 0 1 3 0Z" fill="#C21E63"/><path d="M22 3.5v15" stroke="#fff" stroke-width="1.4" stroke-dasharray="2 2"/></svg>
+      <span class="eyebrow">02 / 03 · Where will we place our bets?</span>
+    </div>
+    <div class="eyebrow">Khusi Soni · CampusFest 2026, Mumbai</div>
+  </div>
+  <h1>Double down on referrals and colleges. Pause paid until it pays.</h1>
+  <p class="sub">Five bets ranked by ICE (Impact × Confidence × Ease, each scored 1–10). Contributions come from the slide 1 model, so they add up to the target without double counting.</p>
+
+  <div class="main s2">
+    <div>
+      <div class="h2row"><h2>How the base case adds up</h2><span class="note">Attendees, to scale</span></div>
+      <div class="wf" id="waterfall"></div>
+      <p class="note" style="margin:6px 0 0">Pausing paid social and creators gives up 515 attendees but frees ₹1.52L, which buys 1,416 attendees through bets 1–3.</p>
+
+      <div class="decisions">
+        <div class="dec"><div class="k up">Double down</div><div class="v"><b>1 Referrals</b> and <b>2 Colleges</b>: +1,110 attendees for ₹2.30L, with the best show-up rates in the data.</div></div>
+        <div class="dec"><div class="k">Keep steady</div><div class="v"><b>3 Search and community</b> (cheap, demand-capped) and <b>4 Show-up guarantee</b> (protects every bet).</div></div>
+        <div class="dec"><div class="k">Deprioritize</div><div class="v"><b>5 Paid social and creators</b>: off in the base; stretch only, paid per verified attendee.</div></div>
+        <div class="dec"><div class="k">Reject</div><div class="v">Awareness buys with no link to attendance, flat-fee influencer deals, repeat blasts to community groups (opt-out risk in the 2025 data).</div></div>
+        <div class="dec"><div class="k">Dependencies</div><div class="v">Bets 1 and 2 share one two-person team, so the referral build (weeks 1–2) overlaps the college pilots. Bet 4 lifts every channel, so it stays out of the base.</div></div>
+      </div>
+    </div>
+
+    <table class="bets">
+      <thead>
+        <tr><th>Rank · ICE</th><th>The bet, and why it could work</th><th style="width:96px">Adds</th><th style="width:228px">Budget · team · timeline</th><th style="width:228px">How we test it · KPIs</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td class="rank"><div class="n">1</div><div class="ice">9·8·7 = 504</div></td>
+          <td><span class="title">Structured referral engine</span><span class="tag dd">Double down</span><br>A personal invite link for every registrant; priority entry and merch unlock when three invited friends are admitted, checked at the gate. Cheapest 2025 channel: ₹69 per attendee, 79% came.</td>
+          <td class="adds num">+553<span>to the 3× cap</span></td>
+          <td>₹77k (stretch ₹69k). An owner and a developer for two weeks. Build weeks 1–2, live from week 3.</td>
+          <td>Pilot on the first 500 registrants. <b>KPIs:</b> admitted referrals per registrant; reward cost per verified attendee.</td>
+        </tr>
+        <tr>
+          <td class="rank"><div class="n">2</div><div class="ice">9·7·5 = 315</div></td>
+          <td><span class="title">College partnership blitz</span><span class="tag dd">Double down</span><br>Agreements with 20 colleges on the three local lines, club group-registration codes and one paid ambassador per college. Best 2025 show-up: 86%.</td>
+          <td class="adds num">+557<span>+300 in stretch</span></td>
+          <td>₹1.53L (stretch ₹1.83L). Two people on outreach. Five pilot colleges by week 3, 20 by week 6, around exams.</td>
+          <td>Five-college pilot. <b>KPIs:</b> group registrations per college; show-up per college.</td>
+        </tr>
+        <tr>
+          <td class="rank"><div class="n">3</div><div class="ice">5·7·8 = 280</div></td>
+          <td><span class="title">Search and community capture</span><span class="tag st">Steady</span><br>Pages for the lineup, schedule, passes and local-train route, plus one opt-in invite per college WhatsApp or Discord group. ₹65–96 per attendee in 2025.</td>
+          <td class="adds num">+306<span>demand-capped</span></td>
+          <td>₹70k (₹34k search, ₹36k community). One content owner. Live in weeks 2–3.</td>
+          <td>A/B test the register button. <b>KPIs:</b> session→registration (2025: 11.5%); opt-outs per message.</td>
+        </tr>
+        <tr>
+          <td class="rank"><div class="n">4</div><div class="ice">3·7·9 = 189</div></td>
+          <td><span class="title">Show-up guarantee</span><span class="tag st">Steady</span><br>WhatsApp confirmation within 48 hours, reminders a week and a day out, a QR pass with a train guide, and waitlist backfill. 6.4% of 2025 registrations cancelled.</td>
+          <td class="adds num">~+120<span>not in the base</span></td>
+          <td>₹15k messaging from ops, outside the ₹3L. One ops owner. Week 4 to the fest.</td>
+          <td>Hold out 10% from reminders. <b>KPIs:</b> register→attend; cancellations.</td>
+        </tr>
+        <tr class="dep">
+          <td class="rank"><div class="n">5</div><div class="ice">6·4·5 = 120</div></td>
+          <td><span class="title">Paid social and creators, reworked</span><span class="tag dp">Deprioritize</span><br>Paused in the base so their ₹1.52L funds bets 1–3. Stretch only: capped reach, creators paid per verified attendee via unique codes. ₹273 and ₹337 per attendee in 2025.</td>
+          <td class="adds num">−515<span>+774 in stretch</span></td>
+          <td>₹0 base; ₹2.71L stretch (₹1.79L paid, ₹92k creators).</td>
+          <td>Unique code per creator and ad set. <b>KPI:</b> cost per verified attendee; stop above ₹250.</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="foot">
+    <div><b>ICE</b> scores are judgement, anchored to the data: Impact to each bet’s modelled attendees, Confidence to how much 2025 evidence backs it, Ease to cost and time to launch. <b>Stretch</b> adds 1,148 attendees for ₹2.95L more: ambassadors to 2× (+300), community (+66), and paid reach at the margin (+774 at ~₹350 each), which is why stretch cost per attendee rises to ₹149.</div>
+    <div class="page">2 / 3</div>
+  </div>
+</section>
+
+<!-- ======================================================= SLIDE 3 -->
+<section class="slide">
+  <div class="top">
+    <div class="q">
+      <svg class="mark" viewBox="0 0 32 22" aria-hidden="true"><path d="M3 0H29A3 3 0 0 1 32 3V8A3 3 0 0 0 32 14V19A3 3 0 0 1 29 22H3A3 3 0 0 1 0 19V14A3 3 0 0 0 0 8V3A3 3 0 0 1 3 0Z" fill="#C21E63"/><path d="M22 3.5v15" stroke="#fff" stroke-width="1.4" stroke-dasharray="2 2"/></svg>
+      <span class="eyebrow">03 / 03 · How will we know what’s working?</span>
+    </div>
+    <div class="eyebrow">Khusi Soni · CampusFest 2026, Mumbai</div>
+  </div>
+  <h1>Each bet has one number that tells us to scale, change or stop.</h1>
+  <p class="sub">Leading signals in the first two weeks, long before attendance is known. Cost bands match the Growth Center’s live labels, so a breach shows the same day.</p>
+
+  <div class="main s3">
+    <table class="watch">
+      <thead>
+        <tr>
+          <th>Bet</th>
+          <th style="width:230px">Critical variable · biggest risk</th>
+          <th style="width:220px">Early signal (first 2 weeks)</th>
+          <th class="sc"><svg class="glyph" width="10" height="10" viewBox="0 0 10 10"><circle cx="5" cy="5" r="4.5" fill="#1F8A4C"/></svg>Scale</th>
+          <th class="ch"><svg class="glyph" width="10" height="10" viewBox="0 0 10 10"><path d="M5 .6 9.6 9.2H.4Z" fill="#C08A12"/></svg>Change</th>
+          <th class="st"><svg class="glyph" width="10" height="10" viewBox="0 0 10 10"><path d="M5 .3 9.7 5 5 9.7.3 5Z" fill="#D2452B"/></svg>Stop</th>
+          <th style="width:300px">What we do when it moves</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr class="pace">
+          <td class="bet">Every bet<span>registration pace</span></td>
+          <td>Daily registrations against plan. The base needs ~43 a day for 12 weeks; 2025 averaged 34.</td>
+          <td>7-day run rate as a share of plan, by channel.</td>
+          <td class="thr"><b>&gt;110%</b>of plan</td>
+          <td class="thr"><b>80–100%</b>of plan</td>
+          <td class="thr"><b>&lt;80%</b>for 7 days</td>
+          <td>Above plan: release stretch budget early. Below: find the lagging channel; under 80%, push referrals and colleges, not paid impressions.</td>
+        </tr>
+        <tr>
+          <td class="bet">1 Referral engine</td>
+          <td>Admitted referrals per registrant. <span class="dim">Risk: fake or self-referrals gaming the reward.</span></td>
+          <td>Invites sent per registrant in week 1; invite→registration rate.</td>
+          <td class="thr"><b>&gt;0.4</b>per registrant</td>
+          <td class="thr"><b>0.2–0.4</b></td>
+          <td class="thr"><b>&lt;0.15</b>after 3 weeks</td>
+          <td>Scale: open to all registrants, add a reward tier. Change: swap the reward. Stop: move the budget to college partnerships.</td>
+        </tr>
+        <tr>
+          <td class="bet">2 College blitz</td>
+          <td>Confirmed group registrations per college. <span class="dim">Risk: exam clashes; clubs that don’t follow through.</span></td>
+          <td>Days from signed agreement to first group registration (aim: under 7).</td>
+          <td class="thr"><b>≥40</b>per college, show-up ≥80%</td>
+          <td class="thr"><b>20–40</b>per college</td>
+          <td class="thr"><b>&lt;20</b>after 3 weeks</td>
+          <td>Copy the best college’s club playbook. Below 20, drop that college and move its ambassador to one that works.</td>
+        </tr>
+        <tr>
+          <td class="bet">3 Search and community</td>
+          <td>Session→registration rate. <span class="dim">Risk: message fatigue and opt-outs.</span></td>
+          <td>Organic sessions in weeks 2–4; opt-outs per community message.</td>
+          <td class="thr"><b>≥11.5%</b>2025 rate</td>
+          <td class="thr"><b>8–11.5%</b></td>
+          <td class="thr"><b>&gt;2%</b>opt-outs per send</td>
+          <td>Change: rewrite the page and registration button. Stop: pause community sends and keep search running.</td>
+        </tr>
+        <tr>
+          <td class="bet">4 Show-up guarantee</td>
+          <td>Register→attend rate. <span class="dim">Risk: extra steps put people off registering.</span></td>
+          <td>Share confirming within 48 hours; cancellation rate against 2025’s 6.4%.</td>
+          <td class="thr"><b>&gt;80%</b>show-up, &lt;5% cancel</td>
+          <td class="thr"><b>5–8%</b>cancelling</td>
+          <td class="thr"><b>&lt;60%</b>show-up</td>
+          <td>Change: add a reminder three days out. Below 60% the leak is logistics, not acquisition, so stop adding spend until it is fixed.</td>
+        </tr>
+        <tr>
+          <td class="bet">5 Paid social and creators<span>stretch only</span></td>
+          <td>Cost per verified attendee. <span class="dim">Risk: low-intent clicks; half didn’t come in 2025.</span></td>
+          <td>Cost per registration (×2 ≈ cost per attendee at 50% show-up).</td>
+          <td class="thr"><b>&lt;₹120</b>per attendee</td>
+          <td class="thr"><b>₹120–250</b></td>
+          <td class="thr"><b>&gt;₹250</b>for 2 weeks</td>
+          <td>Change: new creative or audience. Stop: pause it and move the money to the best channel under ₹120.</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div>
+      <div class="h2row"><h2>How the Growth Center runs this loop</h2><span class="note">Dashboard, campaign and task tools, and an AI analyst on the same live data</span></div>
+      <div class="loop">
+        <div>
+          <div class="st-n">Step 1 · Detect</div>
+          <h3>The dashboard flags it</h3>
+          <p>Overview labels every campaign’s cost per attendee <b>Efficient, Watch or Costly</b> (under ₹120, ₹120–250, over ₹250), tracks register→attend against 2025 and flags the largest funnel drop. Edits recompute at once.</p>
+        </div>
+        <div>
+          <div class="st-n">Step 2 · Diagnose</div>
+          <h3>The analyst explains it</h3>
+          <p>Ask why, and it runs <b>read-only SQL on live data</b>, pulls these thresholds from the strategy notes and shows its queries. If the data can’t answer, it says what’s missing.</p>
+        </div>
+        <div>
+          <div class="st-n">Step 3 · Act</div>
+          <h3>The owner approves the fix</h3>
+          <p>It drafts the fix, such as <b>“Pause Paid Social, move ₹40k to College Partnerships”</b>. Nothing changes until the owner approves; then it lands on the task board with an owner and due date.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="foot">
+    <div><b>Thresholds</b> come from 2025 baselines: show-up 73.6%, cancellations 6.4%, session→registration 11.5%, channel cost ₹65–337 per attendee. The ₹120 and ₹250 cost bands are the same ones the dashboard uses to label each campaign’s health.</div>
+    <div class="page">3 / 3</div>
+  </div>
+</section>
+
+<script>
+// Waterfall for slide 2: one linear scale (0–4,000) for every bar, label and gridline.
+(function () {
+  const C = { ink: "#1A1424", muted: "#625B70", line: "#E2DDE8", accent: "#C21E63",
+              college: "#B5175C", referral: "#4B5BC4", search: "#1C8DA8", social: "#E08FB4" };
+  const steps = [
+    { label: ["2025", "tracked"], kind: "total", v: 1945, fill: C.ink },
+    { label: ["Paid", "paused"], kind: "delta", v: -515, fill: "url(#hatch)" },
+    { label: ["1 Refer-", "rals"], kind: "delta", v: 553, fill: C.referral },
+    { label: ["2 Col-", "leges"], kind: "delta", v: 557, fill: C.college },
+    { label: ["3 Search,", "groups"], kind: "delta", v: 306, fill: C.search },
+    { label: ["Base", ""], kind: "total", v: 2846, fill: C.accent },
+    { label: ["Stretch", "adds"], kind: "delta", v: 1148, fill: "none", stroke: C.ink },
+    { label: ["Stretch", ""], kind: "total", v: 3994, fill: C.ink },
+  ];
+  const W = 470, H = 262, padL = 44, padR = 4, padT = 22, padB = 40, top = 4000;
+  const innerW = W - padL - padR, innerH = H - padT - padB;
+  const y = (v) => padT + innerH * (1 - v / top);
+  const slot = innerW / steps.length, bw = slot * 0.64;
+  const fmt = (n) => Math.abs(n).toLocaleString("en-IN");
+  let run = 0, svg = "";
+  svg += `<defs><pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="${C.social}"/><rect width="2" height="6" fill="#F3C8DA"/></pattern></defs>`;
+  for (let t = 0; t <= top; t += 1000) {
+    svg += `<line x1="${padL}" x2="${W - padR}" y1="${y(t)}" y2="${y(t)}" stroke="${C.line}" stroke-width="1"/>`;
+    svg += `<text x="${padL - 7}" y="${y(t)}" dy="0.32em" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="10.5" fill="${C.muted}">${t.toLocaleString("en-IN")}</text>`;
+  }
+  steps.forEach((s, i) => {
+    const x = padL + i * slot + (slot - bw) / 2, cx = x + bw / 2;
+    let y0, y1, label;
+    if (s.kind === "total") { y0 = y(s.v); y1 = y(0); run = s.v; label = fmt(s.v); }
+    else { const a = run, b = run + s.v; y0 = y(Math.max(a, b)); y1 = y(Math.min(a, b)); run = b; label = (s.v > 0 ? "+" : "−") + fmt(s.v); }
+    const h = Math.max(1, y1 - y0);
+    svg += `<rect x="${x.toFixed(1)}" y="${y0.toFixed(1)}" width="${bw.toFixed(1)}" height="${h.toFixed(1)}" rx="3" fill="${s.fill}" ${s.stroke ? `stroke="${s.stroke}" stroke-width="1.6" stroke-dasharray="4 3"` : ""}/>`;
+    svg += `<text x="${cx}" y="${y0 - 7}" text-anchor="middle" font-family="Instrument Sans, sans-serif" font-size="13" font-weight="700" fill="${C.ink}">${label}</text>`;
+    s.label.forEach((ln, k) => { if (ln) svg += `<text x="${cx}" y="${H - padB + 16 + k * 13}" text-anchor="middle" font-family="Instrument Sans, sans-serif" font-size="11" fill="${s.kind === "total" ? C.ink : C.muted}" font-weight="${s.kind === "total" ? 700 : 400}">${ln}</text>`; });
+    // connector to the next bar
+    if (i < steps.length - 1) {
+      const nx = padL + (i + 1) * slot + (slot - bw) / 2;
+      svg += `<line x1="${(x + bw).toFixed(1)}" x2="${nx.toFixed(1)}" y1="${y(run).toFixed(1)}" y2="${y(run).toFixed(1)}" stroke="${C.muted}" stroke-width="1" stroke-dasharray="2 2"/>`;
+    }
+  });
+  document.getElementById("waterfall").innerHTML =
+    `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="Waterfall: 1,945 tracked attendees in 2025, minus 515 from pausing paid and creators, plus 553 referrals, 557 colleges and 306 search and community, gives a base of 2,846; stretch adds 1,148 for 3,994.">${svg}</svg>`;
+})();
+</script>
+</body>
+</html>
