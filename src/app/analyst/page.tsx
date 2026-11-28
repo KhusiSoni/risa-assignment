@@ -140,7 +140,7 @@ export default function AnalystPage() {
         : {
             role: "assistant",
             failed: true,
-            content: `The analyst couldn't answer (${data.error ?? `error ${r.status}`}). Check that the Gemini key and Supabase keys are set on the server, then try again.`,
+            content: data.reply ?? `The analyst couldn't answer (error ${r.status}). Check that the Gemini key and Supabase keys are set on the server, then try again.`,
           };
       setMsgs((cur) => [...cur.slice(0, -1), reply]);
     } catch {

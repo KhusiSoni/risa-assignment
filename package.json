@@ -8,7 +8,9 @@
     "build": "next build",
     "start": "next start",
     "lint": "next lint",
-    "ingest": "tsx scripts/ingest.ts"
+    "ingest": "tsx scripts/ingest.ts",
+    "load-dataset": "tsx scripts/load-dataset.ts",
+    "ask": "tsx scripts/ask.ts"
   },
   "engines": {
     "node": ">=20"
@@ -30,9 +32,10 @@
     "@types/react-dom": "19.0.3",
     "autoprefixer": "10.4.20",
     "dotenv": "16.4.7",
+    "exceljs": "4.4.0",
     "postcss": "8.5.1",
     "tailwindcss": "3.4.17",
-    "tsx": "4.19.2",
+    "tsx": "4.21.0",
     "typescript": "5.7.3"
   }
 }

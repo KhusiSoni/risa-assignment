@@ -44,7 +44,7 @@ Next.js 15 (App Router, TS, Tailwind)
 
 - **Next.js 15** (App Router, React 19, TypeScript, Tailwind CSS) — app + API routes.
 - **Supabase** (Postgres + **pgvector**) — persistent records and the vector store.
-- **Google Gemini** — `gemini-2.5-flash` (chat/agent) and `gemini-embedding-001` (embeddings, requested at **768 dims** via `outputDimensionality` to match the pgvector column). Supports **multiple API keys with automatic failover**: set `GOOGLE_API_KEYS` to a comma-separated list; on a 429/quota error the app rotates to the next key and sticks to the one that works (`src/lib/gemini.ts`).
+- **Google Gemini** — `gemini-3.5-flash-lite` with `gemini-2.5-flash` as fallback (chat/agent; when every key is rate-limited on one model the next model is used, since free quotas are per model) and `gemini-embedding-001` (embeddings, requested at **768 dims** via `outputDimensionality` to match the pgvector column). Supports **multiple API keys with automatic failover**: set `GOOGLE_API_KEYS` to a comma-separated list; on a 429/quota error the app rotates to the next key and sticks to the one that works (`src/lib/gemini.ts`).
 - **LangChain** (`@langchain/google-genai`, `@langchain/core`) — chat model, tool definitions, tool-calling loop. (Embeddings call Google's REST `batchEmbedContents` directly so the output dimension can be pinned to 768 — see `src/lib/embeddings.ts`.)
 - **Web search** — Google Search via Gemini's built-in grounding tool (uses the same Gemini key, no extra signup). If `TAVILY_API_KEY` is set, Tavily is used first and Gemini Google Search is the fallback.
 - **Vercel** — deploy target (you host it).
@@ -59,14 +59,22 @@ Next.js 15 (App Router, TS, Tailwind)
 cp .env.example .env.local      # fill in all keys
 npm install
 ```
-1. In the **Supabase SQL editor**, run `supabase/schema.sql`, then `supabase/seed.sql`.
-2. Embed the knowledge base into pgvector:
+1. In the **Supabase SQL editor**, run `supabase/schema.sql`, then `supabase/seed.sql`, then `supabase/dataset.sql`.
+2. Load the original dataset (`data/raw/Attendee Dataset.xlsx`, ~28k rows) into the `src_*` tables. The loader removes import-retry duplicates and verifies every table's row count:
+   ```bash
+   npm run load-dataset            # add -- --dry to parse without writing
+   ```
+3. Embed the knowledge base into pgvector:
    ```bash
    npm run ingest
    ```
-3. Run it:
+4. Run it:
    ```bash
    npm run dev        # http://localhost:3000
+   ```
+5. Optional — question the analyst from the terminal, with the SQL it ran (`||` separates follow-ups in one conversation):
+   ```bash
+   npm run ask -- "Did we hit the 2025 visitor goal? || And the registration goal?"
    ```
 
 ### Deploy (Vercel)
@@ -83,15 +91,16 @@ Environment variables (Vercel → Project → Settings → Environment Variables
 | `SUPABASE_SERVICE_ROLE_KEY` | **Yes** | Server-only; never exposed to the browser |
 | `GOOGLE_API_KEYS` | **Yes** | One or more Gemini keys, comma-separated (failover on rate limits). `GOOGLE_API_KEY` also works |
 | `TAVILY_API_KEY` | No | Web search is on without it (Google Search via Gemini). If set, Tavily is tried first |
-| `GEMINI_CHAT_MODEL` | No | Default `gemini-2.5-flash` |
+| `GEMINI_CHAT_MODEL` | No | Default `gemini-3.5-flash-lite,gemini-2.5-flash` — one model or a comma-separated fallback list (free quotas are per model) |
 | `GEMINI_EMBED_MODEL` | No | Default `gemini-embedding-001` |
 | `GEMINI_EMBED_DIM` | No | Default `768` (must match `vector(768)` in `supabase/schema.sql`) |
 
-The database must be set up once (steps 1–2 above: `schema.sql`, `seed.sql`, `npm run ingest`) — Vercel only hosts the app. The chat route runs on the Node.js runtime (`maxDuration = 60`).
+The database must be set up once (steps 1–3 above: the three SQL files, `npm run load-dataset`, `npm run ingest`) — Vercel only hosts the app. The chat route runs on the Node.js runtime (`maxDuration = 60`).
 
 ## 5. Data sources, assumptions & calculations
 
-- **Source data:** the provided *Attendee* dataset (CampusFest 2025). Aggregated to the 7 channels, the 6-stage funnel, registration-status mix, and an 81-day metric series — see `supabase/seed.sql`.
+- **Source data:** the provided *Attendee* dataset (CampusFest 2025), kept at `data/raw/Attendee Dataset.xlsx` and loaded **in full** into nine `src_*` tables (event, targets, campaigns, 481 daily marketing rows, 3,685 people, 11,650 interactions, 2,840 registrations, 5,907 status versions, 3,370 check-ins). The 26 exact import-retry duplicates (2 daily, 4 status, 20 check-in records) are removed by stable ID, as the dataset's Read me instructs. The dashboard summaries in `supabase/seed.sql` are aggregates of the same data.
+- **Counting rules (encoded once, in SQL views in `supabase/dataset.sql`):** an attendee is a *distinct external person with an admitted + verified check-in* (`v_verified_visitors`); registration status is the latest version per registration (`v_registration_status`); `v_campaign_funnel_2025` gives each campaign's full funnel for external people, plus an unattributed walk-in row. On these rules 2025 had **2,050** verified external attendees (1,925 campaign-attributed + 125 walk-ins) and **2,800** external registrants, against the official revised goals of 2,200 visitors and 3,200 registrations. Internal, staff and test people (40 admitted) never count.
 - **Key calculations** (all reproducible from the seed): blended CAC = spend ÷ attendees; cost per attendee per channel; register→attend = attendees ÷ registrations; funnel step-conversions.
 - **Model (assumptions):** base **2,850** attendees @ ₹3L (CAC ₹105) and stretch **~4,000** @ ₹6L (CAC ₹149), from a greedy budget allocation with a diminishing-returns curve (marginal CAC → 2× at saturation) and per-channel scale caps. Full reasoning in `data/knowledge/01-growth-model.md` and `06-assumptions-sources.md`.
 - **Prioritization framework:** **ICE** (Impact × Confidence ÷ Effort) for the five bets — `data/knowledge/03-five-bets.md`.
@@ -107,9 +116,22 @@ The analyst is tested on unfamiliar questions, changed data, and when to refuse.
 - Change a campaign's attendees in `/campaigns`, then ask *"what's our blended CAC now?"* → the answer reflects the edit.
 - Ask something the data can't answer (e.g. *"what's the weather on event day?"* with no web result) → it says so instead of guessing.
 
+**Verified results** (run with `npm run ask`; expected answers computed independently from the raw spreadsheet in Python):
+
+| Question | Analyst answer | Expected | Notes |
+|---|---|---|---|
+| Compare 2025 cancellation rate, Paid Social vs Campus Ambassadors | 8.82% vs 4.42% | 60/680, 23/520 | latest status per registration |
+| Did we hit the official 2025 unique visitor goal? | No — 2,050 vs 2,200 | 2,050 / 2,200 | uses the revised target version |
+| *Follow-up:* And what about the registration goal? | No — 2,800 vs 3,200 | 2,800 / 3,200 | resolves "what about" from history |
+| How many external people had registered as of 1 March 2025? | 1,144 | 1,144 | end-of-day IST cut-off |
+| Which campaign generated the most opt-outs, and its share? | Paid Social, 117 (51.09%) | 117 / 229 | share computed in SQL |
+| What was the gender split of attendees? | Not in the data; lists the fields that exist | refuse | checked the schema first |
+
+Fixes these tests drove: exact campaign ids/channels and target versions in the analyst's schema notes (it had filtered on display names); "an empty result is not proof the data is missing — check your filters and retry"; all arithmetic in SQL (it once mis-added a total in prose); a model fallback chain for free-tier quota.
+
 ## 7. Security notes
 - The service-role key is server-only (API routes). Never exposed to the browser.
-- The SQL tool executes through `run_read_query`, a `SECURITY DEFINER` function that **rejects anything but a single `SELECT`** and caps rows — defence in depth against the model generating a write. For a multi-tenant deployment, add Supabase RLS and a dedicated read-only role.
+- The SQL tool executes through `run_read_query`, a `SECURITY DEFINER` function that **accepts only a single `SELECT`/`WITH` query**, caps rows at 500 and runtime at 10 s, and is executable **only by the service role** (revoked from `anon`/`authenticated`) — defence in depth against the model generating a write. The `src_*` tables have RLS enabled with no policies and the views are `security_invoker`, so the public anon key reads nothing from them. For a multi-tenant deployment, also add RLS to the operational tables and a dedicated read-only role.
 - No auth is included (single-team demo). Add Supabase Auth before exposing it publicly.
 
 ## 8. Known limitations
@@ -122,10 +144,13 @@ The analyst is tested on unfamiliar questions, changed data, and when to refuse.
 ## 9. Project layout
 ```
 supabase/schema.sql · seed.sql        DB schema (pgvector, RPCs) + seed data
+supabase/dataset.sql                  src_* tables for the original dataset + rule-encoding views
 data/knowledge/*.md                   RAG knowledge base (strategy, bets, KPIs)
 data/raw/Attendee Dataset.xlsx        original provided dataset (Challenge A), kept for testing
 docs/                                 3-slide strategy PDF + its HTML source
 scripts/ingest.ts                     embed knowledge base → pgvector
+scripts/load-dataset.ts               load + dedupe the original xlsx into src_* tables
+scripts/ask.ts                        question the analyst from the terminal (shows its SQL)
 src/lib/                              supabase, embeddings, rag, agent, metrics
 src/app/                             dashboard, campaigns, tasks, analyst + /api
 ```

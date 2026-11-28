@@ -4,7 +4,7 @@ import { SystemMessage, HumanMessage, AIMessage, ToolMessage, type BaseMessage }
 import { z } from "zod";
 import { supabaseAdmin } from "./supabase";
 import { retrieveKnowledge } from "./rag";
-import { withGeminiFailover } from "./gemini";
+import { withChatModelFailover } from "./gemini";
 import type { Proposal } from "./types";
 
 // `tool()` + zod overloads conflict when LangChain bundles its own zod copy.
@@ -20,15 +20,35 @@ export type AgentResult = {
 };
 
 const SCHEMA_DOC = `
-Tables (Postgres, all amounts in INR):
+Postgres. All money is whole INR. Two layers:
+
+A) LIVE WORKING DATA (editable in the app; reflects the team's current plan and edits)
 - campaigns(id, name, channel, owner, status['active'|'paused'|'planned'], budget_inr, spend_inr, registrations, attendees)
-- tasks(id, title, owner, due_date, priority['high'|'med'|'low'], status['todo'|'doing'|'done'], source)
-- targets(scenario['historical'|'base'|'stretch'], attendees, budget_inr, blended_cac, note)
-- funnel_stages(stage_order, stage, value)   -- historical acquisition funnel
-- reg_status(status, count)                   -- latest status per registration
-- daily_metrics(day, impressions, spend_inr, reg_starts, registrations, checkins)
-Hints: cost per attendee = spend_inr::float / nullif(attendees,0).
-Only campaigns where status <> 'planned' count toward live totals.`.trim();
+- tasks(id, title, owner, due_date, priority['high'|'med'|'low'], status['todo'|'doing'|'done'], source['manual'|'analyst'])
+- targets(scenario['historical'|'base'|'stretch'], attendees, budget_inr, blended_cac, note)  -- 2026 plan scenarios (assumptions)
+- funnel_stages(stage_order, stage, value), reg_status(status, count), daily_metrics(day, impressions, spend_inr, reg_starts, registrations, checkins)  -- dashboard summaries
+Live totals: only campaigns with status <> 'planned'. Cost per attendee = spend_inr::float / nullif(attendees,0).
+
+B) ORIGINAL 2025 SOURCE DATASET (read-only facts, CampusFest 2025, fictional, 15 Jan–20 Apr 2025; event 12–13 Apr 2025; timestamps IST)
+- src_event(event_name, history_start, history_end, event_starts_at, event_ends_at, timezone, currency, fictional)
+- src_targets(target_version, effective_at, identified_external_people_goal, registration_goal, unique_external_visitors_goal, marketing_budget_inr)  -- official 2025 goals; two versions, latest effective_at wins
+- src_campaigns(campaign_id, campaign_name, channel, target_audience, objective, owner_id, owner_name, created_at, planned_start_at, planned_end_at)  -- ids C01..C07, same ids as campaigns.id
+- src_campaign_daily(activity_id, campaign_id, campaign_name, owner_name, activity_date, impressions, clicks, reported_reach, landing_page_sessions, registration_starts, marketing_spend_inr, platform)  -- anonymous counts, NOT people; spend is net (can be negative = vendor credit); never sum reported_reach as unique people
+- src_people(person_id, person_name, person_type['external'|'internal'|'staff'|'test'], first_seen_at, first_touch_source['campaign'|'internal_registration'|'walk_in'|'event_access'], first_campaign_id, first_campaign_name, owner_name)
+- src_interactions(interaction_id, person_id, person_name, campaign_id, campaign_name, occurred_at, event_type['page_visit'|'brochure_download'|'registration_start'|'event_question_submitted'|'nurture_email_sent'|'nurture_email_opened'|'nurture_email_clicked'|'opted_out'], detail)
+- src_registrations(registration_id, person_id, person_name, campaign_id, campaign_name, registered_at)
+- src_registration_history(history_id, registration_id, person_id, campaign_id, campaign_name, effective_at, status['interested'|'confirmed'|'cancelled'|'waitlisted'])  -- many versions per registration
+- src_checkins(event_id, person_id, person_name, registration_id, campaign_id, campaign_name, occurred_at, result['admitted'|'denied'|'pending'], verification['verified'|'unverified'], source['scanner'|'manual'])  -- one person can have several check-in events
+Ready-made views that already apply the dataset's rules (prefer them):
+- v_registration_status(registration_id, person_id, campaign_id, status, status_at)  -- latest status per registration
+- v_verified_visitors(person_id, person_type, is_external, first_touch_source, campaign_id, first_admitted_at, admitted_events)  -- one row per person with an admitted+verified check-in
+- v_campaign_funnel_2025(campaign_id, campaign_name, channel, impressions, clicks, landing_sessions, registration_starts, identified_people, registrants, confirmed_latest, cancelled_latest, waitlisted_latest, interested_latest, verified_attendees, spend_inr, cost_per_attendee, cost_per_registrant, show_up_rate)  -- external people only; includes an 'UNATTRIBUTED' walk-in row
+EXACT VALUES (filter on these; names are case-sensitive):
+- Campaigns (id · campaign_name · channel): C01 · Campus Ambassadors · ambassadors | C02 · Paid Social · paid_social | C03 · Creator Partners · creators | C04 · College Partnerships · college_partners | C05 · Student Referrals · referrals | C06 · Organic Search · organic | C07 · Community Groups · community. Prefer filtering by campaign_id.
+- src_targets.target_version: 'Attendee launch plan' (effective 2025-01-15: 3,200 identified people, 2,800 registrations, 1,800 unique visitors, ₹2,40,000 budget) and 'Attendee revised plan' (effective 2025-03-15: 3,600 / 3,200 / 2,200 / ₹3,00,000). The revised plan is the final official goal. Query the table rather than relying on this note.
+DATASET RULES: an attendee = a DISTINCT person_type='external' person with result='admitted' AND verification='verified' (count distinct person_id, not check-in events). Internal/staff/test people never count toward goals. Registration status = latest version per registration_id. Empty campaign_id = unattributed (walk-in), which is not proof of zero cost. Person names can repeat; use person_id.
+"As of" a date D means end of day D in IST: e.g. as of 1 Mar 2025 -> occurred_at < timestamptz '2025-03-02 00:00+05:30' (use the latest status version effective by then, not v_registration_status).
+The live campaigns table is the team's editable working copy; if it disagrees with the source dataset, say which one you used and why.`.trim();
 
 const SYSTEM = `You are the AI Growth Analyst embedded in the CampusFest Growth Center (Challenge A — Attendee Growth, Mumbai). Today is 2026.
 
@@ -42,6 +62,8 @@ WRITES — never act directly. To add a task use \`propose_task\`; to change a c
 HONESTY:
 - Distinguish sourced facts (campaign records, historical funnel) from assumptions (base/stretch targets, Mumbai/2026, model projections).
 - If the data cannot answer, say so plainly and name what's missing. Do not guess.
+- An empty result or SQL error is NOT proof the data is missing. Before saying data is unavailable, check your filters (e.g. SELECT DISTINCT on the column, or query the table without the WHERE clause) and retry with corrected SQL. Only conclude "not in the data" when no table or column can hold it.
+- NEVER do arithmetic in your head. Compute every total, sum, difference, share, rate and average in SQL (one query can return the parts and the result), then quote the numbers the query returned.
 - Be concise: tight paragraphs or bullet lists, **bold** key numbers, round money to whole rupees.
 
 ${SCHEMA_DOC}`;
@@ -66,8 +88,7 @@ async function tavilySearch(query: string, key: string): Promise<WebSearchOut> {
  * function tools) and returns Gemini's grounded summary plus the cited pages.
  */
 async function geminiGoogleSearch(query: string): Promise<WebSearchOut> {
-  const model = process.env.GEMINI_CHAT_MODEL || "gemini-2.5-flash";
-  const json = await withGeminiFailover(async (apiKey) => {
+  const json = await withChatModelFailover(async (model, apiKey) => {
     const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
       method: "POST",
       headers: { "content-type": "application/json", "x-goog-api-key": apiKey },
@@ -219,9 +240,8 @@ export async function runAnalyst(history: ChatTurn[], question: string): Promise
 
   const toolMap = Object.fromEntries(tools.map((t) => [t.name, t]));
 
-  const chatModel = process.env.GEMINI_CHAT_MODEL || "gemini-2.5-flash";
-  const buildLlm = (apiKey: string) =>
-    new ChatGoogleGenerativeAI({ apiKey, model: chatModel, temperature: 0.2, maxRetries: 1 }).bindTools(tools);
+  const buildLlm = (model: string, apiKey: string) =>
+    new ChatGoogleGenerativeAI({ apiKey, model, temperature: 0.2, maxRetries: 0 }).bindTools(tools);
 
   const messages: BaseMessage[] = [
     new SystemMessage(SYSTEM),
@@ -230,8 +250,8 @@ export async function runAnalyst(history: ChatTurn[], question: string): Promise
   ];
 
   let reply = "";
-  for (let step = 0; step < 6; step++) {
-    const ai = (await withGeminiFailover((apiKey) => buildLlm(apiKey).invoke(messages))) as AIMessage;
+  for (let step = 0; step < 8; step++) {
+    const ai = (await withChatModelFailover((model, apiKey) => buildLlm(model, apiKey).invoke(messages))) as AIMessage;
     messages.push(ai);
     const calls = ai.tool_calls ?? [];
     if (!calls.length) {
