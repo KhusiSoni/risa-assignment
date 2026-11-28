@@ -1,8 +1,17 @@
 # CampusFest Growth Center
 
+**Submitted by Khusi Soni** · RISA Labs Growth APM assignment · 3-slide strategy: [`docs/CampusFest-2026-Growth-Strategy-Khusi-Soni.pdf`](docs/CampusFest-2026-Growth-Strategy-Khusi-Soni.pdf) (source: `docs/strategy-slides.html`)
+
 An attendee-growth **command center** for a Mumbai college festival (RISA Growth APM assignment, **Challenge A — Attendee Growth**). It combines a live analytics dashboard, a campaign & task management tool with persistent changes, and an **embedded AI Growth Analyst** that answers from real application data using **hybrid RAG + live SQL + web search**.
 
 > All historical figures come from the provided *Attendee* dataset (fictional CampusFest 2025). **Mumbai** and the **2026** edition are clearly-labelled strategic assumptions.
+
+### Why Mumbai
+The dataset is city-agnostic, so the city is a strategic choice (an assumption, not a finding from the data):
+- **A dense, commutable student base.** About 7 lakh Mumbai University students across ~800 colleges (Careers360, Times Higher Education), plus IIT Bombay, NMIMS, VJTI and others, all on one local-train network (Western, Central and Harbour lines). Low travel friction supports show-up, and makes peer referrals and campus ambassadors cheap to spread — the two bets the plan doubles down on.
+- **Proven fest turnout.** Mood Indigo at IIT Bombay draws about 1.4 lakh (2019 footfall, IIT Bombay), so the core assumption — that students physically turn up for a two-day fest — has precedent.
+- **Media and creator density** helps organic reach; paid social and creators are used only at the margin, given their 2025 cost per attendee.
+- **Alternatives considered:** Delhi-NCR (more students, but campuses are spread out) and Bengaluru (stronger for a sponsorship track than for attendee volume).
 
 ---
 
@@ -52,6 +61,8 @@ Next.js 15 (App Router, TS, Tailwind)
 - **LangChain** (`@langchain/google-genai`, `@langchain/core`) — chat model, tool definitions, tool-calling loop. (Embeddings call Google's REST `batchEmbedContents` directly so the output dimension can be pinned to 768 — see `src/lib/embeddings.ts`.)
 - **Web search** — Google Search via Gemini's built-in grounding tool (uses the same Gemini key, no extra signup). If `TAVILY_API_KEY` is set, Tavily is used first and Gemini Google Search is the fallback.
 - **Vercel** — deploy target (you host it).
+
+**AI tools used to build this.** *Claude Code* (Anthropic's AI coding assistant) was used, under the submitter's direction, to write and refactor the app code, SQL schema and views, the data loader and summary scripts, the slide HTML and this README; to run the builds, tests and screenshots; and to render the PDF. The figures were not taken on trust: every 2025 number was recomputed independently from the raw spreadsheet (Python) and checked against the SQL views, the growth model was reconstructed and re-run on the corrected baseline, and the analyst was tested against hand-computed answers (section 6). Inside the product, the AI analyst runs on Google Gemini (above). Other tools: headless Chrome to render the slide PDF, `exceljs` to read the dataset, Python for cross-checks.
 
 ## 4. Setup
 
