@@ -46,17 +46,78 @@ HONESTY:
 
 ${SCHEMA_DOC}`;
 
-async function tavilySearch(query: string) {
-  const key = process.env.TAVILY_API_KEY;
-  if (!key) return { note: "Web search is not configured (no TAVILY_API_KEY).", results: [] as any[] };
+type WebResult = { title: string; url: string; content: string };
+type WebSearchOut = { note: string; summary: string; results: WebResult[] };
+
+async function tavilySearch(query: string, key: string): Promise<WebSearchOut> {
   const res = await fetch("https://api.tavily.com/search", {
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify({ api_key: key, query, max_results: 5, search_depth: "basic" }),
   });
-  if (!res.ok) return { note: `Web search failed (${res.status}).`, results: [] as any[] };
+  if (!res.ok) throw new Error(`Tavily search failed (${res.status})`);
   const json = await res.json();
-  return { note: "", results: (json.results ?? []) as { title: string; url: string; content: string }[] };
+  return { note: "", summary: "", results: (json.results ?? []) as WebResult[] };
+}
+
+/**
+ * Google Search via Gemini's built-in grounding tool — needs no extra API key.
+ * Runs as a separate request (built-in search can't share a call with our
+ * function tools) and returns Gemini's grounded summary plus the cited pages.
+ */
+async function geminiGoogleSearch(query: string): Promise<WebSearchOut> {
+  const model = process.env.GEMINI_CHAT_MODEL || "gemini-2.5-flash";
+  const json = await withGeminiFailover(async (apiKey) => {
+    const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+      method: "POST",
+      headers: { "content-type": "application/json", "x-goog-api-key": apiKey },
+      body: JSON.stringify({
+        contents: [
+          {
+            role: "user",
+            parts: [{ text: `Search the web and report the key facts, with figures and dates where available, for: ${query}` }],
+          },
+        ],
+        tools: [{ google_search: {} }],
+        generationConfig: { temperature: 0.1 },
+      }),
+    });
+    if (!res.ok) {
+      const body = await res.text();
+      throw Object.assign(new Error(`Google Search via Gemini failed (${res.status}): ${body.slice(0, 200)}`), { status: res.status });
+    }
+    return res.json();
+  });
+  const cand = json?.candidates?.[0];
+  const summary = ((cand?.content?.parts ?? []) as { text?: string }[]).map((p) => p.text ?? "").join("").trim();
+  const chunks = (cand?.groundingMetadata?.groundingChunks ?? []) as { web?: { uri?: string; title?: string } }[];
+  const seen = new Set<string>();
+  const results: WebResult[] = [];
+  for (const c of chunks) {
+    const url = c.web?.uri;
+    if (!url || seen.has(url)) continue;
+    seen.add(url);
+    results.push({ title: c.web?.title || url, url, content: "" });
+  }
+  if (!summary && !results.length) return { note: "No web results.", summary: "", results: [] };
+  return { note: "", summary, results: results.slice(0, 6) };
+}
+
+/** Tavily when TAVILY_API_KEY is set; otherwise (or if Tavily fails) Google Search via Gemini. */
+async function webSearch(query: string): Promise<WebSearchOut> {
+  const tavilyKey = process.env.TAVILY_API_KEY;
+  if (tavilyKey) {
+    try {
+      return await tavilySearch(query, tavilyKey);
+    } catch {
+      /* fall through to Gemini Google Search */
+    }
+  }
+  try {
+    return await geminiGoogleSearch(query);
+  } catch (e) {
+    return { note: `Web search is unavailable right now (${(e as Error).message}).`, summary: "", results: [] };
+  }
 }
 
 export async function runAnalyst(history: ChatTurn[], question: string): Promise<AgentResult> {
@@ -105,10 +166,14 @@ export async function runAnalyst(history: ChatTurn[], question: string): Promise
     mkTool(
       async ({ query }: { query: string }) => {
         toolTrace.push({ tool: "web_search", input: query });
-        const { note, results } = await tavilySearch(query);
+        const { note, summary, results } = await webSearch(query);
         if (note) return note;
         results.forEach((r) => sources.push({ type: "web", title: r.title, ref: r.url }));
-        return results.map((r) => `${r.title} — ${r.url}\n${r.content}`).join("\n\n").slice(0, 6000) || "No web results.";
+        const parts = [
+          summary ? `EXTERNAL web summary (not campaign data):\n${summary}` : "",
+          results.length ? `Sources:\n${results.map((r) => `${r.title} — ${r.url}${r.content ? `\n${r.content}` : ""}`).join("\n\n")}` : "",
+        ].filter(Boolean);
+        return parts.join("\n\n").slice(0, 6000) || "No web results.";
       },
       {
         name: "web_search",

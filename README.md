@@ -29,7 +29,7 @@ Next.js 15 (App Router, TS, Tailwind)
          ▼  LangChain tool-calling loop (Gemini)
   ┌──────────────┬─────────────────┬───────────────┬────────────────────┐
   │ query_database│ retrieve_knowledge│  web_search  │ propose_task /     │
-  │ (read-only SQL│  (RAG, pgvector) │  (Tavily)    │ propose_campaign_… │
+  │ (read-only SQL│  (RAG, pgvector) │(Google/Tavily)│ propose_campaign_… │
   │  via RPC)     │                 │              │ (write w/ confirm) │
   └──────┬────────┴────────┬────────┴──────┬───────┴─────────┬──────────┘
          ▼                 ▼               ▼                 ▼
@@ -46,13 +46,13 @@ Next.js 15 (App Router, TS, Tailwind)
 - **Supabase** (Postgres + **pgvector**) — persistent records and the vector store.
 - **Google Gemini** — `gemini-2.5-flash` (chat/agent) and `gemini-embedding-001` (embeddings, requested at **768 dims** via `outputDimensionality` to match the pgvector column). Supports **multiple API keys with automatic failover**: set `GOOGLE_API_KEYS` to a comma-separated list; on a 429/quota error the app rotates to the next key and sticks to the one that works (`src/lib/gemini.ts`).
 - **LangChain** (`@langchain/google-genai`, `@langchain/core`) — chat model, tool definitions, tool-calling loop. (Embeddings call Google's REST `batchEmbedContents` directly so the output dimension can be pinned to 768 — see `src/lib/embeddings.ts`.)
-- **Tavily** — web-search tool.
+- **Web search** — Google Search via Gemini's built-in grounding tool (uses the same Gemini key, no extra signup). If `TAVILY_API_KEY` is set, Tavily is used first and Gemini Google Search is the fallback.
 - **Vercel** — deploy target (you host it).
 
 ## 4. Setup
 
 ### Prerequisites
-- Node ≥ 20, a free **Supabase** project, a **Gemini** API key ([aistudio.google.com](https://aistudio.google.com/app/apikey)), a free **Tavily** key ([tavily.com](https://app.tavily.com)).
+- Node ≥ 20, a free **Supabase** project, a **Gemini** API key ([aistudio.google.com](https://aistudio.google.com/app/apikey)). A **Tavily** key ([tavily.com](https://app.tavily.com)) is optional.
 
 ### Steps
 ```bash
@@ -82,7 +82,7 @@ Environment variables (Vercel → Project → Settings → Environment Variables
 | `NEXT_PUBLIC_SUPABASE_URL` | **Yes** | Supabase → Project Settings → API |
 | `SUPABASE_SERVICE_ROLE_KEY` | **Yes** | Server-only; never exposed to the browser |
 | `GOOGLE_API_KEYS` | **Yes** | One or more Gemini keys, comma-separated (failover on rate limits). `GOOGLE_API_KEY` also works |
-| `TAVILY_API_KEY` | No | Enables the analyst's web-search tool; without it the analyst uses SQL + knowledge base only |
+| `TAVILY_API_KEY` | No | Web search is on without it (Google Search via Gemini). If set, Tavily is tried first |
 | `GEMINI_CHAT_MODEL` | No | Default `gemini-2.5-flash` |
 | `GEMINI_EMBED_MODEL` | No | Default `gemini-embedding-001` |
 | `GEMINI_EMBED_DIM` | No | Default `768` (must match `vector(768)` in `supabase/schema.sql`) |
@@ -115,7 +115,7 @@ The analyst is tested on unfamiliar questions, changed data, and when to refuse.
 ## 8. Known limitations
 - `ivfflat` index uses `lists = 100`; fine for this small corpus, tune for larger ones.
 - The analyst caps tool loops at 6 steps and history at the last 8 turns.
-- Web search quality depends on Tavily; without `TAVILY_API_KEY` the tool returns a "not configured" note and the analyst falls back to SQL + RAG.
+- Web search uses Google Search grounding through Gemini (counts against the Gemini key's free-tier grounding quota) or Tavily when configured. Grounded source links are Google redirect URLs titled by domain. If search fails, the analyst says so and answers from SQL + RAG only.
 - Daily spend can be negative (credits/refunds in the source data) — kept as-is for fidelity; totals use net spend.
 - Embeddings are Gemini `gemini-embedding-001`, reduced to **768 dims** (`GEMINI_EMBED_DIM`) to fit the `vector(768)` column and stay under pgvector's 2000-dim index limit. The plan originally named `all-MiniLM-L6-v2`; swapped to Gemini for simpler Vercel cold starts (documented trade-off). To change the dimension, update `GEMINI_EMBED_DIM`, the `vector(...)` column in `supabase/schema.sql`, and re-run `npm run ingest`.
 
