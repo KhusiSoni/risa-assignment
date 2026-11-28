@@ -24,6 +24,8 @@ Thresholds come from 2025 baselines (external people only): show-up (register→
 - Daily run rate below 80% of plan for 7 days → trigger the referral engine and a partnership push rather than buying more paid impressions.
 
 ## How the Growth Center runs this loop
-1. **Detect:** the Overview labels every campaign's cost per attendee Efficient / Watch / Costly, tracks register→attend against 2025 and flags the largest funnel drop. Editing a campaign recomputes everything.
-2. **Diagnose:** the AI Analyst runs read-only SQL on live data, pulls these thresholds from the strategy notes and shows its queries; when the data can't answer, it says what's missing.
-3. **Act:** the Analyst drafts the fix (e.g. "Pause Paid Social, move ₹40k to College Partnerships") as a task or campaign change; nothing is written until the owner approves, then it lands on the task board with an owner and due date.
+1. **Detect:** the Overview shows projected attendees against the base and stretch targets, a scale / change / stop badge for every bet (from the thresholds above, computed in the v_bet_signals view), and each campaign's pace and projection against its target. Editing a campaign, or one of its signal inputs, recomputes everything.
+2. **Diagnose:** the AI Analyst runs read-only SQL on live data (including v_campaign_progress and v_bet_signals), pulls these thresholds from the strategy notes and shows its queries; when the data can't answer, it says what's missing.
+3. **Act:** the Analyst drafts the fix (e.g. "Pause community sends and rewrite the invite", owned by Community groups' owner) as a task or campaign change; nothing is written until the owner approves, then it lands on the task board with an owner and due date.
+
+See 07-plan-2026.md for the 2026 campaign plan, how projections are computed, and the pre-event proxies used for bets 4 and 5.

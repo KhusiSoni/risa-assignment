@@ -2,11 +2,13 @@
 import { useRef, useState } from "react";
 import { IconReset } from "./icons";
 import { ToneGlyph } from "./ui";
+import { SEED_CAMPAIGNS, SEED_TASKS } from "@/lib/seed-data";
 
 /**
  * "Reset to original data" — puts campaigns, tasks and targets back to the
- * original CampusFest 2025 dataset after a confirmation that explains, in
- * plain words, what will happen. Calls onDone() so the page can reload.
+ * starting data (the 2026 plan snapshot in src/lib/seed-data.ts) after a
+ * confirmation that explains, in plain words, what will happen. Calls onDone()
+ * so the page can reload.
  */
 export function ResetDemoButton({ onDone }: { onDone?: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null);
@@ -25,7 +27,7 @@ export function ResetDemoButton({ onDone }: { onDone?: () => void }) {
       const j = await r.json().catch(() => ({}));
       if (!r.ok) throw new Error(j.error ?? `Reset failed (${r.status})`);
       dialog.current?.close();
-      setResult({ ok: true, msg: "Done. The app now shows the original dataset again." });
+      setResult({ ok: true, msg: "Done. The app now shows the original starting data again." });
       onDone?.();
     } catch (e) {
       setResult({ ok: false, msg: (e as Error).message });
@@ -59,25 +61,25 @@ export function ResetDemoButton({ onDone }: { onDone?: () => void }) {
             Reset to the original data?
           </h2>
           <p className="mt-3 text-[14.5px] leading-relaxed">
-            This puts the app back to how it started. You will see the <b>original CampusFest 2025 dataset</b> again, exactly as
-            it was first loaded.
+            This puts the app back to how it started. You will see the <b>original starting data</b> again, exactly as it was first
+            loaded: the 2026 plan built from the CampusFest 2025 dataset.
           </p>
 
           <div className="mt-4 text-[14px] leading-relaxed">
             <div className="font-semibold">What will happen</div>
             <ul className="mt-1.5 list-disc space-y-1 pl-5 text-muted">
-              <li>All 7 campaigns go back to their original numbers (spend, registrations, attendees, status).</li>
+              <li>All {SEED_CAMPAIGNS.length} campaigns go back to their original numbers (budgets, spend, registrations, targets and status).</li>
               <li>Any campaign that was added is deleted.</li>
-              <li>The task list goes back to the 4 starting tasks. Any task that was added is deleted.</li>
+              <li>The task list goes back to the {SEED_TASKS.length} starting tasks. Any task that was added is deleted.</li>
               <li>The base and stretch targets go back to the original plan.</li>
-              <li>The Overview and the AI analyst will then show the original numbers.</li>
+              <li>The Overview, the scale / change / stop badges and the AI analyst will then show the original numbers.</li>
             </ul>
           </div>
 
           <div className="mt-4 rounded-lg border border-line bg-sunken p-3 text-[13.5px] leading-relaxed">
             <span className="font-semibold">Please note:</span> every change made since the start, by you or anyone else using
-            this link, will be lost. This cannot be undone. The original dataset itself is never changed, so nothing from it is
-            lost.
+            this link, will be lost. This cannot be undone. The original CampusFest 2025 dataset itself is never changed, so nothing
+            from it is lost.
           </div>
 
           {result && !result.ok && (

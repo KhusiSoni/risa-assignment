@@ -22,13 +22,18 @@ export type AgentResult = {
 const SCHEMA_DOC = `
 Postgres. All money is whole INR. Two layers:
 
-A) LIVE WORKING DATA (editable in the app; reflects the team's current plan and edits)
-- campaigns(id, name, channel, owner, status['active'|'paused'|'planned'], budget_inr, spend_inr, registrations, attendees)
+A) LIVE 2026 PLAN (editable in the app). The 2026 actuals are SIMULATED for demonstration, as of plan_meta.as_of; always say so when quoting them.
+- plan_meta(edition, city, runway_start, runway_end, event_start, event_end, as_of, simulated, note)  -- one row: CampusFest 2026, Mumbai, runway 28 Sep–18 Dec 2026, event 19–20 Dec 2026, as of 29 Nov 2026
+- campaigns(id, name, channel, owner, status['active'|'paused'|'planned'], bet[1..5], budget_inr, spend_inr, registrations, attendees, target_registrations, target_attendees, show_up_rate, start_date, end_date, reg_last_7d, sessions, colleges_signed, group_registrations, messages_sent, opt_outs, confirmed_48h, cancellations)
+  The five bets as campaigns: C05 Referral engine (bet 1); C04 College partnership blitz + C01 Campus ambassadors (bet 2); C06 Search capture + C07 Community groups (bet 3); C08 Show-up guarantee (bet 4, channel 'ops' = support programme with its own ₹15,000 ops budget outside the ₹3L marketing plan; its confirmed_48h and cancellations are programme-wide totals); C02 Paid Social + C03 Creator Partners (bet 5, paused in the base plan). registrations/spend are to date; attendees stays 0 until the event (attendance is projected, not yet verified).
+- v_campaign_progress: every campaigns column plus is_acquisition, days_elapsed, days_total, days_left, plan_registrations_to_date, plan_registrations_7d, pace_ratio (reg_last_7d ÷ plan for 7 days), to_date_ratio, projected_registrations (registrations + last-7-day run rate × days left), projected_attendees (× show_up_rate), expected_attendees_to_date, cost_per_expected_attendee, pace_status['scale'|'on plan'|'change'|'stop'|'paused'|'no target'|'not started']. PREFER this view for any 2026 progress, pace, projection or target-vs-actual question.
+- v_bet_signals(bet, bet_name, metric, value, unit, scale_rule, change_rule, stop_rule, status, detail, action)  -- slide 3 scale/change/stop per bet; bet 0 = overall registration pace. PREFER this for "what should we scale/change/stop". Always select detail and the three rules too, and explain WHY the status follows from them (e.g. bet 3 can be 'stop' because opt-outs per send in detail exceed 2%, even when the session rate is in the change band).
+  Bets map to campaigns through campaigns.bet. When an action concerns one campaign of a bet, name that campaign and its owner (e.g. community sends → C07 Community groups, Nisha Rao; colleges → C04 College partnership blitz, Meera Iyer).
 - tasks(id, title, owner, due_date, priority['high'|'med'|'low'], status['todo'|'doing'|'done'], source['manual'|'analyst'])
-- targets(scenario['historical'|'base'|'stretch'], attendees, budget_inr, blended_cac, note)  -- 2026 plan scenarios (assumptions)
-- funnel_stages(stage_order, stage, value), reg_status(status, count), daily_metrics(day, impressions, spend_inr, reg_starts, registrations, checkins)  -- dashboard summaries
-Live totals: only campaigns with status <> 'planned'. Cost per attendee = spend_inr::float / nullif(attendees,0).
-Basis: campaigns.attendees and all targets rows count CAMPAIGN-ATTRIBUTED verified external attendees (2025 historical: 1,925 at ₹142). Walk-ins (125 in 2025, no campaign) are excluded from targets; with them 2025 had 2,050 verified visitors (₹134 each). Say which basis you use when quoting attendance or cost per attendee.
+- targets(scenario['historical'|'base'|'stretch'], attendees, budget_inr, blended_cac, note)  -- base 2,810 at ₹107 on ₹3L; stretch 3,958 at ₹150 on ₹5.95L (model assumptions); historical = 2025 actual
+- funnel_stages, reg_status, daily_metrics  -- 2025 dashboard summaries (historical, not 2026)
+2026 totals: sum acquisition campaigns only (is_acquisition, status <> 'planned'); report the ops budget separately. Before the event, use projected/expected attendees, never campaigns.attendees.
+Basis: targets count CAMPAIGN-ATTRIBUTED verified external attendees (2025 historical: 1,925 at ₹142). Walk-ins (125 in 2025, no campaign) are excluded from targets; with them 2025 had 2,050 verified visitors (₹134 each). Say which basis you use when quoting attendance or cost per attendee.
 The 2025 headline figures are stored: targets WHERE scenario = 'historical' (attendees 1925, budget_inr 274000 = actual net spend, blended_cac 142). Use them for "2025" comparisons; don't re-derive them another way. Spend always comes from spend_inr / marketing_spend_inr — never back-calculate spend by multiplying a cost per attendee.
 
 B) ORIGINAL 2025 SOURCE DATASET (read-only facts, CampusFest 2025, fictional, 15 Jan–20 Apr 2025; event 12–13 Apr 2025; timestamps IST)
@@ -46,11 +51,11 @@ Ready-made views that already apply the dataset's rules (prefer them):
 - v_verified_visitors(person_id, person_type, is_external, first_touch_source, campaign_id, first_admitted_at, admitted_events)  -- one row per person with an admitted+verified check-in
 - v_campaign_funnel_2025(campaign_id, campaign_name, channel, impressions, clicks, landing_sessions, registration_starts, identified_people, registrants, confirmed_latest, cancelled_latest, waitlisted_latest, interested_latest, verified_attendees, spend_inr, cost_per_attendee, cost_per_registrant, show_up_rate)  -- external people only; includes an 'UNATTRIBUTED' walk-in row
 EXACT VALUES (filter on these; names are case-sensitive):
-- Campaigns (id · campaign_name · channel): C01 · Campus Ambassadors · ambassadors | C02 · Paid Social · paid_social | C03 · Creator Partners · creators | C04 · College Partnerships · college_partners | C05 · Student Referrals · referrals | C06 · Organic Search · organic | C07 · Community Groups · community. Prefer filtering by campaign_id.
+- 2025 source campaigns (src_campaigns: id · campaign_name · channel): C01 · Campus Ambassadors · ambassadors | C02 · Paid Social · paid_social | C03 · Creator Partners · creators | C04 · College Partnerships · college_partners | C05 · Student Referrals · referrals | C06 · Organic Search · organic | C07 · Community Groups · community. The 2026 campaigns reuse these ids for the same channels (names differ), plus C08 Show-up guarantee. Prefer filtering by id.
 - src_targets.target_version: 'Attendee launch plan' (effective 2025-01-15: 3,200 identified people, 2,800 registrations, 1,800 unique visitors, ₹2,40,000 budget) and 'Attendee revised plan' (effective 2025-03-15: 3,600 / 3,200 / 2,200 / ₹3,00,000). The revised plan is the final official goal. Query the table rather than relying on this note.
 DATASET RULES: an attendee = a DISTINCT person_type='external' person with result='admitted' AND verification='verified' (count distinct person_id, not check-in events). Internal/staff/test people never count toward goals. Registration status = latest version per registration_id. Empty campaign_id = unattributed (walk-in), which is not proof of zero cost. Person names can repeat; use person_id.
 "As of" a date D means end of day D in IST: e.g. as of 1 Mar 2025 -> occurred_at < timestamptz '2025-03-02 00:00+05:30' (use the latest status version effective by then, not v_registration_status).
-The live campaigns table is the team's editable working copy; if it disagrees with the source dataset, say which one you used and why.`.trim();
+The campaigns table is the 2026 plan (simulated actuals); the src_* tables are 2025 facts. Never add them into one total; compare them explicitly as 2026 vs 2025.`.trim();
 
 const SYSTEM = `You are the AI Growth Analyst embedded in the CampusFest Growth Center (Challenge A — Attendee Growth, Mumbai). Today is 2026.
 
@@ -62,7 +67,7 @@ GROUNDING — in priority order:
 WRITES — never act directly. To add a task use \`propose_task\`; to change a campaign use \`propose_campaign_update\`. These only PROPOSE; the user confirms in the UI. Never claim a task was created or a campaign changed — say you've proposed it for confirmation.
 
 HONESTY:
-- Distinguish sourced facts (campaign records, historical funnel) from assumptions (base/stretch targets, Mumbai/2026, model projections).
+- Distinguish sourced facts (the 2025 dataset) from assumptions (base/stretch targets, Mumbai/2026, model projections) and from SIMULATED data (all 2026 campaign actuals and signals). Whenever you quote a 2026 actual, projection or signal, say it is simulated.
 - If the data cannot answer, say so plainly and name what's missing. Do not guess.
 - An empty result or SQL error is NOT proof the data is missing. Before saying data is unavailable, check your filters (e.g. SELECT DISTINCT on the column, or query the table without the WHERE clause) and retry with corrected SQL. Only conclude "not in the data" when no table or column can hold it.
 - NEVER do arithmetic in your head. Compute every total, sum, difference, share, rate and average in SQL (one query can return the parts and the result), then quote the numbers the query returned.
@@ -231,7 +236,7 @@ export async function runAnalyst(history: ChatTurn[], question: string): Promise
       {
         name: "propose_campaign_update",
         description:
-          "Propose a change to a campaign (e.g. status, budget_inr, spend_inr, attendees). Does NOT apply it — the user confirms. Pass the campaign id (look it up with query_database first).",
+          "Propose a change to a campaign (e.g. status, budget_inr, target_registrations, target_attendees, reg_last_7d, or a leading-signal input such as opt_outs). Does NOT apply it — the user confirms. Pass the campaign id (look it up with query_database first). Computed view columns (pace, projections) cannot be set.",
         schema: z.object({
           id: z.string().describe("campaign id, e.g. C02"),
           fields: z.record(z.union([z.number(), z.string()])).describe("columns to change, e.g. {\"status\":\"paused\"}"),

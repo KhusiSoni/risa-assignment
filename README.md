@@ -10,15 +10,17 @@ An attendee-growth **command center** for a Mumbai college festival (RISA Growth
 
 | Brief | Where |
 |---|---|
-| **Measure** — funnel, KPIs, targets vs actuals, conversion, budgets | Dashboard (`/`) |
-| **Diagnose** — which campaigns win/lose, bottlenecks | Channel-efficiency table + AI Analyst |
-| **Support decisions** — scale/change/stop | KPI thresholds (knowledge base) + AI Analyst recommendations |
+| **Measure** — funnel, KPIs, targets vs actuals, conversion, budgets, projected outcomes | Dashboard (`/`): projected attendees vs base/stretch, spend vs plan, cost per expected attendee, registration pace, and a per-campaign targets-vs-actuals table; 2025 funnel and channel economics below |
+| **Diagnose** — which campaigns win/lose, bottlenecks | Pace badges per campaign, the 2025 funnel's largest drop-off, and the AI Analyst |
+| **Support decisions** — scale/change/stop | "Scale, change or stop" panel: one leading signal per bet with the slide-3 thresholds and the next action, computed in SQL (`v_bet_signals`) |
 | **Manage execution** — campaigns, tasks, owners, deadlines; changes update analytics | Campaigns (`/campaigns`), Tasks (`/tasks`) → persisted in Postgres → dashboard recomputes |
 | **Embedded AI analyst** — grounded answers, diagnosis, execution, honest uncertainty | AI Analyst (`/analyst`) |
 
-Edits to campaigns (spend, attendees, status) are saved to Postgres and the dashboard's KPIs, blended CAC and channel health recompute from them — the insight→action loop.
+Edits to campaigns (budgets, spend, registrations, the last-7-day count, targets, status, or a bet's signal inputs) are saved to Postgres; pace, projections, badges and every dashboard number recompute from them — the insight→action loop.
 
-**Reset to original data.** The Campaigns and Tasks pages have a *Reset to original data* button. After a plain-language confirmation it puts the 7 campaigns, the 4 starting tasks and the base/stretch targets back to the original CampusFest 2025 dataset, and deletes any campaigns or tasks that were added (`POST /api/reset`). It writes the original rows first and only then removes extras, so a failure never leaves a table empty. The source dataset tables (`src_*`) are never edited by the app, so they need no reset. The starting rows live in `src/lib/seed-data.ts` and must match `supabase/seed.sql`. There is no passcode: anyone with the link can reset, which suits a review demo.
+**2026 plan and simulated data.** The Campaigns table holds the 2026 plan: the five bets as eight campaigns, with the model's budgets and target attendees (₹3,00,000 and 2,810; plus a ₹15,000 ops budget for the show-up programme). Because the fest is in the future, the 2026 actuals are **simulated** as a snapshot on 29 Nov 2026, day 63 of an 82-day runway before a 19–20 Dec event (`plan_meta`). The snapshot is deliberately mixed so the badges show real decisions: referrals scale, colleges change, community stops on opt-outs. Projections carry each campaign's last-7-day pace to the close and multiply by its 2025 show-up rate (`v_campaign_progress`). Full definitions are in `data/knowledge/07-plan-2026.md`. Everything labelled 2025 is sourced from the dataset.
+
+**Reset to original data.** The Campaigns and Tasks pages have a *Reset to original data* button. After a plain-language confirmation it puts the 8 campaigns (the 2026 plan snapshot), the 4 starting tasks and the base/stretch targets back to the original starting data, and deletes any campaigns or tasks that were added (`POST /api/reset`). It writes the original rows first and only then removes extras, so a failure never leaves a table empty. The source dataset tables (`src_*`) and `plan_meta` are never edited by the app, so they need no reset. The starting rows live in `src/lib/seed-data.ts` and must match `supabase/seed.sql`; `npm run reset-data` does the same from the terminal. There is no passcode: anyone with the link can reset, which suits a review demo.
 
 ## 2. Architecture
 
@@ -61,7 +63,7 @@ Next.js 15 (App Router, TS, Tailwind)
 cp .env.example .env.local      # fill in all keys
 npm install
 ```
-1. In the **Supabase SQL editor**, run `supabase/schema.sql`, then `supabase/seed.sql`, then `supabase/dataset.sql`.
+1. In the **Supabase SQL editor**, run `supabase/schema.sql`, then `supabase/plan2026.sql`, then `supabase/seed.sql`, then `supabase/dataset.sql`.
 2. Load the original dataset (`data/raw/Attendee Dataset.xlsx`, ~28k rows) into the `src_*` tables. The loader removes import-retry duplicates and verifies every table's row count:
    ```bash
    npm run load-dataset            # add -- --dry to parse without writing
@@ -139,7 +141,10 @@ Fixes these tests drove: exact campaign ids/channels and target versions in the 
 
 ## 8. Known limitations
 - `ivfflat` index uses `lists = 100`; fine for this small corpus, tune for larger ones.
-- The analyst caps tool loops at 6 steps and history at the last 8 turns.
+- The analyst caps tool loops at 8 steps and history at the last 8 turns.
+- **2026 actuals are simulated** (one snapshot, as of 29 Nov 2026), not a live feed. To use real numbers, edit the campaigns (or update `plan_meta.as_of`) and everything recomputes. The projection is a simple run-rate: it does not model a late registration surge or seasonality.
+- Before the event, two slide-3 rules use proxies: show-up (bet 4) is read from 48-hour confirmations, and paid cost (bet 5) uses expected rather than verified attendees. Bet 2's "show-up ≥ 80%" condition can only be checked after the event. The "after 3 weeks" qualifiers are not enforced in SQL (every bet is past 3 weeks in the snapshot).
+- Target registrations are rounded per campaign, so they total 3,504 against the model's unrounded 3,501.
 - Web search uses Google Search grounding through Gemini (counts against the Gemini key's free-tier grounding quota) or Tavily when configured. Grounded source links are Google redirect URLs titled by domain. If search fails, the analyst says so and answers from SQL + RAG only.
 - Daily spend can be negative (credits/refunds in the source data) — kept as-is for fidelity; totals use net spend.
 - Embeddings are Gemini `gemini-embedding-001`, reduced to **768 dims** (`GEMINI_EMBED_DIM`) to fit the `vector(768)` column and stay under pgvector's 2000-dim index limit. The plan originally named `all-MiniLM-L6-v2`; swapped to Gemini for simpler Vercel cold starts (documented trade-off). To change the dimension, update `GEMINI_EMBED_DIM`, the `vector(...)` column in `supabase/schema.sql`, and re-run `npm run ingest`.
@@ -148,6 +153,7 @@ Fixes these tests drove: exact campaign ids/channels and target versions in the 
 ```
 supabase/schema.sql · seed.sql        DB schema (pgvector, RPCs) + seed data
 supabase/dataset.sql                  src_* tables for the original dataset + rule-encoding views
+supabase/plan2026.sql                 2026 plan columns, plan_meta timeline, v_campaign_progress, v_bet_signals
 data/knowledge/*.md                   RAG knowledge base (strategy, bets, KPIs)
 data/raw/Attendee Dataset.xlsx        original provided dataset (Challenge A), kept for testing
 docs/                                 3-slide strategy PDF + its HTML source
@@ -155,6 +161,7 @@ scripts/ingest.ts                     embed knowledge base → pgvector
 scripts/load-dataset.ts               load + dedupe the original xlsx into src_* tables
 scripts/ask.ts                        question the analyst from the terminal (shows its SQL)
 scripts/derive-summaries.ts           rebuild dashboard funnel/status/daily tables from src_* (--sql prints seed rows)
+scripts/reset-data.ts                 reset campaigns/tasks/targets to the starting data (same as the in-app button)
 src/lib/                              supabase, embeddings, rag, agent, metrics
 src/app/                             dashboard, campaigns, tasks, analyst + /api
 ```

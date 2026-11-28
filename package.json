@@ -11,7 +11,8 @@
     "ingest": "tsx scripts/ingest.ts",
     "load-dataset": "tsx scripts/load-dataset.ts",
     "ask": "tsx scripts/ask.ts",
-    "derive-summaries": "tsx scripts/derive-summaries.ts"
+    "derive-summaries": "tsx scripts/derive-summaries.ts",
+    "reset-data": "tsx scripts/reset-data.ts"
   },
   "engines": {
     "node": ">=20"

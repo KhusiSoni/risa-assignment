@@ -1,4 +1,4 @@
--- CampusFest Growth Center — seed data (run AFTER schema.sql)
+-- CampusFest Growth Center — seed data (run AFTER schema.sql and plan2026.sql)
 -- Figures computed from the provided Attendee dataset (CampusFest 2025) using the
 -- dataset's own rules: external people only (internal/staff/test excluded),
 -- import-retry duplicates removed, attendees = distinct admitted + verified
@@ -7,22 +7,26 @@
 
 truncate campaigns, tasks, targets, funnel_stages, reg_status, daily_metrics;
 
--- 7 real channels: net spend, external registrants and verified external attendees per campaign.
--- (125 further verified visitors were unattributed walk-ins and belong to no campaign.)
-insert into campaigns (id, name, channel, owner, status, budget_inr, spend_inr, registrations, attendees) values
-('C01','Campus Ambassadors','ambassadors','Meera Iyer','active',42000,42000,520,390),
-('C04','College Partnerships','college_partners','Meera Iyer','active',31000,31000,450,385),
-('C02','Paid Social','paid_social','Arjun Verma','active',93000,93000,680,340),
-('C05','Student Referrals','referrals','Dev Malhotra','active',19000,19000,350,275),
-('C06','Organic Search','organic','Arjun Verma','active',14000,14000,250,195),
-('C03','Creator Partners','creators','Nisha Rao','active',59000,59000,350,175),
-('C07','Community Groups','community','Nisha Rao','active',16000,16000,200,165);
+-- 2026 plan: the five bets as campaigns, with budgets and target attendees from the
+-- allocation model (they sum to Rs3,00,000 and 2,810; C08 is a Rs15,000 ops budget
+-- outside that). Actuals to date are SIMULATED as of plan_meta.as_of (29 Nov 2026).
+-- Expected show-up rates are each channel's 2025 register->attend rate.
+-- Must match src/lib/seed-data.ts (used by the app's "Reset to original data").
+insert into campaigns (attendees, sessions, colleges_signed, group_registrations, messages_sent, opt_outs, confirmed_48h, cancellations, id, name, channel, owner, status, bet, budget_inr, spend_inr, registrations, target_registrations, target_attendees, show_up_rate, start_date, end_date, reg_last_7d) values
+(0,0,0,0,0,0,0,0,'C05','Referral engine','referrals','Dev Malhotra','active',1,77000,52000,865,1054,828,0.7857,'2026-10-12','2026-12-18',132),
+(0,0,16,430,0,0,0,0,'C04','College partnership blitz','college_partners','Meera Iyer','active',2,92000,64000,610,990,847,0.8556,'2026-10-05','2026-12-18',80),
+(0,0,0,0,0,0,0,0,'C01','Campus ambassadors (partner colleges)','ambassadors','Meera Iyer','active',2,61000,44000,505,647,485,0.75,'2026-10-05','2026-12-18',64),
+(0,2840,0,0,0,0,0,0,'C06','Search capture','organic','Arjun Verma','active',3,34000,25000,352,454,354,0.78,'2026-10-12','2026-12-18',50),
+(0,2400,0,0,3000,75,0,0,'C07','Community groups','community','Nisha Rao','active',3,36000,27000,240,359,296,0.825,'2026-10-12','2026-12-18',30),
+(0,0,0,0,0,0,2010,118,'C08','Show-up guarantee','ops','Arjun Verma','active',4,15000,6000,0,0,0,0.7,'2026-10-26','2026-12-20',0),
+(0,0,0,0,0,0,0,0,'C02','Paid Social','paid_social','Arjun Verma','paused',5,0,0,0,0,0,0.5,'2026-09-28','2026-12-18',0),
+(0,0,0,0,0,0,0,0,'C03','Creator Partners','creators','Nisha Rao','paused',5,0,0,0,0,0,0.5,'2026-09-28','2026-12-18',0);
 
 insert into tasks (id, title, owner, due_date, priority, status, source) values
-('t1','Shift ₹40k from Paid Social into College Partnerships','Arjun Verma','2026-02-10','high','todo','manual'),
-('t2','Launch structured referral reward (cheapest channel at ₹69/attendee)','Dev Malhotra','2026-02-15','high','doing','manual'),
-('t3','Audit Creator Partners ROI before renewing contracts','Nisha Rao','2026-02-05','med','todo','manual'),
-('t4','Set up daily reg-to-attend tracking alert','Meera Iyer','2026-01-30','med','done','manual');
+('t1','Pause community WhatsApp sends and rewrite the invite (opt-outs at 2.5% per send)','Nisha Rao','2026-12-01','high','todo','manual'),
+('t2','Add a second referral reward tier (referrals running at 122% of plan)','Dev Malhotra','2026-12-03','high','doing','manual'),
+('t3','Sign the last 4 partner colleges and chase those under 20 group registrations','Meera Iyer','2026-12-05','high','todo','manual'),
+('t4','Set up a daily registration-pace alert by channel','Meera Iyer','2026-12-02','med','done','manual');
 
 -- scenarios: 2025 actual + modelled 2026 base/stretch (see data/knowledge/01-growth-model.md).
 -- All three count CAMPAIGN-ATTRIBUTED verified external attendees, so they compare like for like;
